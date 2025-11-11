@@ -1,5 +1,7 @@
 # Spotify Challenge
 
+[![CI](https://github.com/MarceloAugustoMonteiro/spotify-challenge/actions/workflows/ci.yml/badge.svg)](https://github.com/MarceloAugustoMonteiro/spotify-challenge/actions/workflows/ci.yml)
+
 Objetivo: criar uma aplicação integrada à **API do Spotify**, permitindo autenticação do usuário e visualização dos seus artistas e álbuns favoritos.
 
 ---
@@ -146,7 +148,7 @@ Hospedado gratuitamente no Render.com
 
 - [✓] Responsividade
 - [ ] Testes E2E
-- [ ] CI/CD
+- [✓] CI/CD
 - [ ] SonarQube
 - [ ] PWA
 - [ ] Sentry

@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - feat/spotify-challenge
+  pull_request:
+    branches:
+      - main
+      - develop
+
+jobs:
+  test:
+    name: Lint e Testes
+    runs-on: ubuntu-latest
+    
+    strategy:
+      matrix:
+        node-version: [20.x]
+    
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+      
+      - name: Configurar PNPM
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.0
+      
+      - name: Configurar Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'pnpm'
+      
+      - name: Instalar dependências
+        run: pnpm install --frozen-lockfile
+      
+      - name: Executar Lint
+        run: pnpm lint
+      
+      - name: Executar Testes
+        run: pnpm test
+      
+      - name: Build do projeto
+        run: pnpm build
+
