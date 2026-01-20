@@ -142,16 +142,11 @@ Hospedado gratuitamente no Render.com
 - [✓] Paginação (scroll infinito)
 - [✓] Testes unitários
 - [✓] Deploy completo
-- [ ] Funcionamento offline 
 
 ### Bônus
 
 - [✓] Responsividade
-- [ ] Testes E2E
 - [✓] CI/CD
-- [ ] SonarQube
-- [ ] PWA
-- [ ] Sentry
 
 ---
 
