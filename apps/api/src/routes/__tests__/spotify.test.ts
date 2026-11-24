@@ -105,6 +105,22 @@ describe('Spotify API Routes', () => {
   })
 
   describe('GET /api/me', () => {
+    it.each([
+      ['Active premium subscription required for the owner of the app. When the subscription status changes, it can take a few hours before requests are allowed again.', 'spotify_owner_premium_required'],
+      [{ error: { message: 'Active premium subscription required for the owner of the app.' } }, 'spotify_owner_premium_required'],
+      [{ error: { message: 'User not registered in the app' } }, 'spotify_forbidden']
+    ])('should distinguish Spotify access restrictions: %j', async (data, expectedError) => {
+      vi.mocked(axios.isAxiosError).mockReturnValueOnce(true)
+      vi.mocked(axios.get).mockRejectedValueOnce({ response: { status: 403, data } })
+
+      const response = await request(app)
+        .get('/api/me')
+        .set('Cookie', [`${COOKIE_NAME}=${createValidToken()}`])
+
+      expect(response.status).toBe(403)
+      expect(response.body).toEqual({ error: expectedError })
+    })
+
     it('should return user data when authenticated', async () => {
       vi.mocked(axios.get).mockResolvedValueOnce({
         data: createMockUser()

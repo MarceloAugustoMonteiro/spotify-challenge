@@ -25,6 +25,7 @@ describe('useRequireAuth', () => {
 
   it('should return loading true while checking authentication', () => {
     mockUseAuth.mockReturnValue({
+      error: null,
       isAuthenticated: false,
       loading: true
     })
@@ -38,6 +39,7 @@ describe('useRequireAuth', () => {
 
   it('should return isAuthenticated true when user is authenticated', () => {
     mockUseAuth.mockReturnValue({
+      error: null,
       isAuthenticated: true,
       loading: false
     })
@@ -51,6 +53,7 @@ describe('useRequireAuth', () => {
 
   it('should redirect to home when user is not authenticated', async () => {
     mockUseAuth.mockReturnValue({
+      error: null,
       isAuthenticated: false,
       loading: false
     })
@@ -64,6 +67,7 @@ describe('useRequireAuth', () => {
 
   it('should not redirect while loading', () => {
     mockUseAuth.mockReturnValue({
+      error: null,
       isAuthenticated: false,
       loading: true
     })
@@ -75,6 +79,7 @@ describe('useRequireAuth', () => {
 
   it('should handle authentication state changes', async () => {
     mockUseAuth.mockReturnValue({
+      error: null,
       isAuthenticated: false,
       loading: true
     })
@@ -84,6 +89,7 @@ describe('useRequireAuth', () => {
     expect(mockPush).not.toHaveBeenCalled()
 
     mockUseAuth.mockReturnValue({
+      error: null,
       isAuthenticated: false,
       loading: false
     })
@@ -97,6 +103,7 @@ describe('useRequireAuth', () => {
 
   it('should only redirect once when not authenticated', async () => {
     mockUseAuth.mockReturnValue({
+      error: null,
       isAuthenticated: false,
       loading: false
     })
@@ -115,6 +122,7 @@ describe('useRequireAuth', () => {
 
   it('should not redirect when transitioning from loading to authenticated', async () => {
     mockUseAuth.mockReturnValue({
+      error: null,
       isAuthenticated: false,
       loading: true
     })
@@ -124,6 +132,7 @@ describe('useRequireAuth', () => {
     expect(mockPush).not.toHaveBeenCalled()
 
     mockUseAuth.mockReturnValue({
+      error: null,
       isAuthenticated: true,
       loading: false
     })
@@ -137,6 +146,7 @@ describe('useRequireAuth', () => {
 
   it('should redirect immediately if already not authenticated and not loading', async () => {
     mockUseAuth.mockReturnValue({
+      error: null,
       isAuthenticated: false,
       loading: false
     })
@@ -151,6 +161,7 @@ describe('useRequireAuth', () => {
 
   it('should handle rapid state changes correctly', async () => {
     mockUseAuth.mockReturnValue({
+      error: null,
       isAuthenticated: false,
       loading: true
     })
@@ -158,12 +169,14 @@ describe('useRequireAuth', () => {
     const { rerender } = renderHook(() => useRequireAuth())
 
     mockUseAuth.mockReturnValue({
+      error: null,
       isAuthenticated: true,
       loading: false
     })
     rerender()
 
     mockUseAuth.mockReturnValue({
+      error: null,
       isAuthenticated: false,
       loading: false
     })

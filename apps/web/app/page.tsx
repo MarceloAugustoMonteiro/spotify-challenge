@@ -13,7 +13,7 @@ const Logo = () => (
   </svg>
 )
 
-function LoginScreen() {
+function LoginScreen({ error }: { error: string | null }) {
   function login() {
     window.location.href = `${API}/auth/login`
   }
@@ -24,13 +24,21 @@ function LoginScreen() {
         <Logo />
       </div>
       
-      <p className={styles.description}>
-        Entre com sua conta Spotify clicando no botão abaixo
-      </p>
-
-      <button onClick={login} className={styles.loginButton}>
-        Entrar
-      </button>
+      {error ? (
+        <div role="alert" className={styles.errorMessage}>
+          <strong>Acesso ao Spotify bloqueado</strong>
+          <p>{error}</p>
+        </div>
+      ) : (
+        <>
+          <p className={styles.description}>
+            Entre com sua conta Spotify clicando no botão abaixo
+          </p>
+          <button onClick={login} className={styles.loginButton}>
+            Entrar
+          </button>
+        </>
+      )}
     </div>
   )
 }
@@ -40,7 +48,7 @@ function DashboardHome() {
 }
 
 export default function Home() {
-  const { isAuthenticated, loading } = useAuth()
+  const { isAuthenticated, loading, error } = useAuth()
 
   if (loading) {
     return (
@@ -50,5 +58,5 @@ export default function Home() {
     )
   }
 
-  return isAuthenticated ? <DashboardHome /> : <LoginScreen />
+  return isAuthenticated ? <DashboardHome /> : <LoginScreen error={error} />
 }

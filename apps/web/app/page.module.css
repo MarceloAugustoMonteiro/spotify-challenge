@@ -40,3 +40,20 @@
   background-color: #090707;
 }
 
+.errorMessage {
+  width: 100%;
+  max-width: 480px;
+  box-sizing: border-box;
+  padding: 16px;
+  border: 1px solid #e7b75b;
+  border-radius: 8px;
+  background-color: #2c2417;
+  color: #ffe2aa;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.errorMessage p {
+  margin: 8px 0 0;
+}
+
