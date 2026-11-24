@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import axios from 'axios'
 import { authService } from '../services/AuthService'
 import { spotifyService } from '../services/SpotifyService'
 
@@ -19,7 +20,22 @@ spotifyRouter.get('/me', async (req, res) => {
     const data = await spotifyService.getUserProfile(accessToken)
     res.json(data)
   } catch (error) {
-    console.error('Get user profile error:', error)
+    if (axios.isAxiosError(error) && error.response?.status === 403) {
+      const data = error.response.data
+      const message = typeof data === 'string' ? data : data?.error?.message
+      const premiumRequired = typeof message === 'string' &&
+        message.includes('Active premium subscription required for the owner of the app')
+
+      console.error('Get user profile error:', {
+        status: 403,
+        error: premiumRequired ? 'spotify_owner_premium_required' : 'spotify_forbidden'
+      })
+      return res.status(403).json({
+        error: premiumRequired ? 'spotify_owner_premium_required' : 'spotify_forbidden'
+      })
+    }
+
+    console.error('Get user profile error:', error instanceof Error ? error.message : 'Unknown error')
     res.status(401).json({ error: 'unauthorized' })
   }
 })
