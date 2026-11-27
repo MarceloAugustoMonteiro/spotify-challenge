@@ -84,7 +84,7 @@ export class AuthService {
     return data
   }
 
-  generateAuthorizationUrl(): string {
+  generateAuthorizationUrl(state: string): string {
     const scopes = [
       'user-read-email',
       'user-read-private',
@@ -96,6 +96,7 @@ export class AuthService {
 
     const params = new URLSearchParams({
       response_type: 'code',
+      state,
       client_id: CLIENT_ID,
       scope: scopes.join(' '),
       redirect_uri: REDIRECT_URI
