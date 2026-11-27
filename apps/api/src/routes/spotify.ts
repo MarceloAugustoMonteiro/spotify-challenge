@@ -2,6 +2,7 @@ import { Router } from 'express'
 import axios from 'axios'
 import { authService } from '../services/AuthService'
 import { spotifyService } from '../services/SpotifyService'
+import { logError } from '../utils/logError'
 
 const COOKIE_NAME = process.env.COOKIE_NAME ?? 'sp_session'
 
@@ -26,16 +27,13 @@ spotifyRouter.get('/me', async (req, res) => {
       const premiumRequired = typeof message === 'string' &&
         message.includes('Active premium subscription required for the owner of the app')
 
-      console.error('Get user profile error:', {
-        status: 403,
-        error: premiumRequired ? 'spotify_owner_premium_required' : 'spotify_forbidden'
-      })
+      logError('spotify.profile', premiumRequired ? 'spotify_owner_premium_required' : 'spotify_forbidden', error)
       return res.status(403).json({
         error: premiumRequired ? 'spotify_owner_premium_required' : 'spotify_forbidden'
       })
     }
 
-    console.error('Get user profile error:', error instanceof Error ? error.message : 'Unknown error')
+    logError('spotify.profile', 'unauthorized', error)
     res.status(401).json({ error: 'unauthorized' })
   }
 })
@@ -53,7 +51,7 @@ spotifyRouter.get('/top-artists', async (req, res) => {
     const data = await spotifyService.getTopArtists(accessToken, params)
     res.json(data)
   } catch (error) {
-    console.error('Get top artists error:', error)
+    logError('spotify.top_artists', 'unauthorized', error)
     res.status(401).json({ error: 'unauthorized' })
   }
 })
@@ -66,7 +64,7 @@ spotifyRouter.get('/artists/:id', async (req, res) => {
     const data = await spotifyService.getArtist(accessToken, id)
     res.json(data)
   } catch (error) {
-    console.error('Get artist error:', error)
+    logError('spotify.artist', 'unauthorized', error)
     res.status(401).json({ error: 'unauthorized' })
   }
 })
@@ -85,7 +83,7 @@ spotifyRouter.get('/artists/:id/albums', async (req, res) => {
     const data = await spotifyService.getArtistAlbums(accessToken, id, params)
     res.json(data)
   } catch (error) {
-    console.error('Get artist albums error:', error)
+    logError('spotify.albums', 'unauthorized', error)
     res.status(401).json({ error: 'unauthorized' })
   }
 })
@@ -102,7 +100,7 @@ spotifyRouter.get('/playlists', async (req, res) => {
     const data = await spotifyService.getUserPlaylists(accessToken, params)
     res.json(data)
   } catch (error) {
-    console.error('Get playlists error:', error)
+    logError('spotify.playlists', 'unauthorized', error)
     res.status(401).json({ error: 'unauthorized' })
   }
 })
@@ -131,7 +129,7 @@ spotifyRouter.post('/playlists', async (req, res) => {
 
     res.status(201).json(data)
   } catch (error) {
-    console.error('Create playlist error:', error)
+    logError('spotify.create_playlist', 'create_failed', error)
     res.status(400).json({ error: 'create_failed' })
   }
 })

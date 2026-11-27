@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import express from 'express'
 import request from 'supertest'
 import cookieParser from 'cookie-parser'
@@ -7,6 +7,7 @@ import axios from 'axios'
 vi.mock('axios')
 
 import { authRouter } from '../auth'
+import { OAUTH_STATE_TTL_MS } from '../../services/OAuthStateService'
 
 const SPOTIFY_AUTH_URL = 'https://accounts.spotify.com/authorize'
 const TEST_CLIENT_ID = 'test_client_id'
@@ -19,6 +20,13 @@ const createMockSpotifyTokenResponse = () => ({
   refresh_token: 'mock_refresh_token',
   expires_in: 3600
 })
+
+const beginLogin = async (app: express.Application) => {
+  const response = await request(app).get('/auth/login')
+  const state = new URL(response.headers.location).searchParams.get('state')!
+  const cookies = response.headers['set-cookie'] as unknown as string[]
+  return { state, cookie: cookies[0].split(';')[0] }
+}
 
 const createTestApp = () => {
   const app = express()
@@ -36,7 +44,21 @@ describe('Auth Routes', () => {
     vi.clearAllMocks()
   })
 
+  afterEach(() => vi.restoreAllMocks())
+
   describe('GET /auth/login', () => {
+    it('binds each login to a unique short-lived HttpOnly cookie', async () => {
+      const first = await request(app).get('/auth/login')
+      const second = await request(app).get('/auth/login')
+      const state = new URL(first.headers.location).searchParams.get('state')!
+      expect(state).toMatch(/^[a-f0-9]{64}$/)
+      expect(new URL(second.headers.location).searchParams.get('state')).not.toBe(state)
+      expect(first.headers['set-cookie'][0]).toContain(`${COOKIE_NAME}_oauth_state=${state}`)
+      expect(first.headers['set-cookie'][0]).toContain('HttpOnly')
+      expect(first.headers['set-cookie'][0]).toContain('SameSite=Lax')
+      expect(first.headers['set-cookie'][0]).toContain('Path=/auth/callback')
+      expect(first.headers['set-cookie'][0]).toContain(`Max-Age=${OAUTH_STATE_TTL_MS / 1000}`)
+    })
     it('should redirect to Spotify authorization page', async () => {
       const response = await request(app).get('/auth/login')
 
@@ -67,8 +89,75 @@ describe('Auth Routes', () => {
   })
 
   describe('GET /auth/callback', () => {
-    it('should return 400 error when code is missing', async () => {
+    it.each(['missing_state', 'missing_cookie', 'mismatched', 'unknown', 'expired', 'malformed'])('rejects %s state before exchanging tokens', async (scenario) => {
+      const attempt = await beginLogin(app)
+      let state = attempt.state
+      let cookie = attempt.cookie
+      if (scenario === 'mismatched') state = '0'.repeat(64)
+      if (scenario === 'unknown') {
+        state = '1'.repeat(64)
+        cookie = `${COOKIE_NAME}_oauth_state=${state}`
+      }
+      if (scenario === 'expired') vi.spyOn(Date, 'now').mockReturnValue(Date.now() + OAUTH_STATE_TTL_MS + 1)
+      const callback = request(app).get('/auth/callback').query({ code: TEST_CODE })
+      if (scenario !== 'missing_cookie') callback.set('Cookie', cookie)
+      if (scenario !== 'missing_state') callback.query({ state: scenario === 'malformed' ? [state, state] : state })
+      const response = await callback
+
+      expect(response.status).toBe(400)
+      expect(response.body).toEqual({ error: 'invalid_oauth_state' })
+      expect(axios.post).not.toHaveBeenCalled()
+      const cookies = response.headers['set-cookie'] as unknown as string[]
+      expect(cookies.some(cookie => cookie.startsWith(`${COOKIE_NAME}=`))).toBe(false)
+    })
+
+    it('consumes a valid attempt before token exchange, even when the provider fails', async () => {
+      const attempt = await beginLogin(app)
+      vi.mocked(axios.post).mockRejectedValueOnce(new Error('Provider failure'))
+      const callback = () => request(app).get('/auth/callback')
+        .set('Cookie', attempt.cookie).query({ state: attempt.state, code: TEST_CODE })
+      expect((await callback()).status).toBe(500)
+      const replay = await callback()
+      expect(replay.body).toEqual({ error: 'invalid_oauth_state' })
+      expect(axios.post).toHaveBeenCalledTimes(1)
+    })
+
+    it('rejects replay after a successful callback even if the old cookie is resent', async () => {
+      const attempt = await beginLogin(app)
+      vi.mocked(axios.post).mockResolvedValueOnce({ data: createMockSpotifyTokenResponse() })
+      const callback = () => request(app).get('/auth/callback')
+        .set('Cookie', attempt.cookie).query({ state: attempt.state, code: TEST_CODE })
+      expect((await callback()).status).toBe(302)
+      expect((await callback()).body).toEqual({ error: 'invalid_oauth_state' })
+      expect(axios.post).toHaveBeenCalledTimes(1)
+    })
+
+    it('accepts only one of two concurrent callbacks for the same attempt', async () => {
+      const attempt = await beginLogin(app)
+      vi.mocked(axios.post).mockResolvedValue({ data: createMockSpotifyTokenResponse() })
+      const callback = () => request(app).get('/auth/callback')
+        .set('Cookie', attempt.cookie).query({ state: attempt.state, code: TEST_CODE })
+      const responses = await Promise.all([callback(), callback()])
+      expect(responses.map(response => response.status).sort()).toEqual([302, 400])
+      expect(axios.post).toHaveBeenCalledTimes(1)
+    })
+
+    it('handles denied authorization and consumes the attempt without issuing a session', async () => {
+      const attempt = await beginLogin(app)
       const response = await request(app).get('/auth/callback')
+        .set('Cookie', attempt.cookie).query({ state: attempt.state, error: 'access_denied' })
+      expect(response.status).toBe(400)
+      expect(response.body).toEqual({ error: 'authorization_denied' })
+      expect(axios.post).not.toHaveBeenCalled()
+      const replay = await request(app).get('/auth/callback')
+        .set('Cookie', attempt.cookie).query({ state: attempt.state, code: TEST_CODE })
+      expect(replay.body).toEqual({ error: 'invalid_oauth_state' })
+    })
+    it('should return 400 error when code is missing', async () => {
+      const attempt = await beginLogin(app)
+      const response = await request(app).get('/auth/callback')
+        .set('Cookie', attempt.cookie)
+        .query({ state: attempt.state })
 
       expect(response.status).toBe(400)
       expect(response.body).toEqual({ error: 'missing_code' })
@@ -79,8 +168,11 @@ describe('Auth Routes', () => {
         data: createMockSpotifyTokenResponse()
       } as any)
 
+      const attempt = await beginLogin(app)
       const response = await request(app)
         .get('/auth/callback')
+        .set('Cookie', attempt.cookie)
+        .query({ state: attempt.state })
         .query({ code: TEST_CODE })
 
       expect(response.status).toBe(302)
@@ -90,15 +182,18 @@ describe('Auth Routes', () => {
       const cookieHeader = Array.isArray(response.headers['set-cookie']) 
         ? response.headers['set-cookie'] 
         : [response.headers['set-cookie'] as string]
-      expect(cookieHeader[0]).toContain(`${COOKIE_NAME}=`)
+      expect(cookieHeader.some(cookie => cookie.startsWith(`${COOKIE_NAME}=`))).toBe(true)
       expect(cookieHeader[0]).toContain('HttpOnly')
     })
 
     it('should handle Spotify API errors during token exchange', async () => {
       vi.mocked(axios.post).mockRejectedValueOnce(new Error('Spotify API Error'))
 
+      const attempt = await beginLogin(app)
       const response = await request(app)
         .get('/auth/callback')
+        .set('Cookie', attempt.cookie)
+        .query({ state: attempt.state })
         .query({ code: TEST_CODE })
 
       expect(response.status).toBe(500)
@@ -112,8 +207,11 @@ describe('Auth Routes', () => {
         }
       })
 
+      const attempt = await beginLogin(app)
       const response = await request(app)
         .get('/auth/callback')
+        .set('Cookie', attempt.cookie)
+        .query({ state: attempt.state })
         .query({ code: 'invalid_code' })
 
       expect(response.status).toBe(500)
@@ -135,7 +233,7 @@ describe('Auth Routes', () => {
       const cookieHeader = Array.isArray(response.headers['set-cookie']) 
         ? response.headers['set-cookie'] 
         : [response.headers['set-cookie'] as string]
-      expect(cookieHeader[0]).toContain(`${COOKIE_NAME}=`)
+      expect(cookieHeader.some(cookie => cookie.startsWith(`${COOKIE_NAME}=`))).toBe(true)
       expect(cookieHeader[0]).toContain('HttpOnly')
     })
 
