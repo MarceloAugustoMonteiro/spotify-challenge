@@ -1,12 +1,20 @@
-import axios from 'axios'
+import { spotifyClient } from '../http/spotifyClient'
+import type {
+  SpotifyProfile,
+  SpotifyArtist,
+  SpotifyAlbum,
+  SpotifyPlaylist,
+  SpotifyPage
+} from './types'
 
 const SPOTIFY_API_BASE_URL = 'https://api.spotify.com/v1'
 
 export class SpotifyService {
   async getUserProfile(accessToken: string) {
-    const { data } = await axios.get(`${SPOTIFY_API_BASE_URL}/me`, {
+    const { data } = await spotifyClient.get<SpotifyProfile>(`${SPOTIFY_API_BASE_URL}/me`, {
       headers: { Authorization: `Bearer ${accessToken}` }
     })
+
     return data
   }
 
@@ -19,23 +27,25 @@ export class SpotifyService {
     } = {}
   ) {
     const { limit = 20, offset = 0, timeRange = 'short_term' } = params
-    
-    const { data } = await axios.get(
+
+    const { data } = await spotifyClient.get<SpotifyPage<SpotifyArtist>>(
       `${SPOTIFY_API_BASE_URL}/me/top/artists?limit=${limit}&offset=${offset}&time_range=${timeRange}`,
       {
         headers: { Authorization: `Bearer ${accessToken}` }
       }
     )
+
     return data
   }
 
   async getArtist(accessToken: string, artistId: string) {
-    const { data } = await axios.get(
+    const { data } = await spotifyClient.get<SpotifyArtist>(
       `${SPOTIFY_API_BASE_URL}/artists/${artistId}`,
       {
         headers: { Authorization: `Bearer ${accessToken}` }
       }
     )
+
     return data
   }
 
@@ -49,13 +59,14 @@ export class SpotifyService {
     } = {}
   ) {
     const { limit = 20, offset = 0, includeGroups = 'album,single' } = params
-    
-    const { data } = await axios.get(
+
+    const { data } = await spotifyClient.get<SpotifyPage<SpotifyAlbum>>(
       `${SPOTIFY_API_BASE_URL}/artists/${artistId}/albums?limit=${limit}&offset=${offset}&include_groups=${includeGroups}`,
       {
         headers: { Authorization: `Bearer ${accessToken}` }
       }
     )
+
     return data
   }
 
@@ -67,13 +78,14 @@ export class SpotifyService {
     } = {}
   ) {
     const { limit = 20, offset = 0 } = params
-    
-    const { data } = await axios.get(
+
+    const { data } = await spotifyClient.get<SpotifyPage<SpotifyPlaylist>>(
       `${SPOTIFY_API_BASE_URL}/me/playlists?limit=${limit}&offset=${offset}`,
       {
         headers: { Authorization: `Bearer ${accessToken}` }
       }
     )
+
     return data
   }
 
@@ -86,7 +98,7 @@ export class SpotifyService {
       public?: boolean
     }
   ) {
-    const { data } = await axios.post(
+    const { data } = await spotifyClient.post<SpotifyPlaylist>(
       `${SPOTIFY_API_BASE_URL}/users/${userId}/playlists`,
       {
         name: playlistData.name,
@@ -97,9 +109,9 @@ export class SpotifyService {
         headers: { Authorization: `Bearer ${accessToken}` }
       }
     )
+
     return data
   }
 }
 
 export const spotifyService = new SpotifyService()
-

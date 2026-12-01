@@ -1,3 +1,3 @@
 export { authService, AuthService } from './AuthService'
-export { spotifyService, SpotifyService } from './SpotifyService'
 
+export { spotifyService, SpotifyService } from './SpotifyService'

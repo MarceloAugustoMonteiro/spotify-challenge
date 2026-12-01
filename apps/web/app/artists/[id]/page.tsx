@@ -1,4 +1,5 @@
 'use client'
+import AuthFeedback from '../../../components/AuthFeedback'
 import React, { useEffect, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { use } from 'react'
@@ -35,7 +36,14 @@ interface Artist {
 export default function ArtistAlbumsPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter()
   const resolvedParams = use(params)
-  const { isAuthenticated, loading: authLoading } = useRequireAuth()
+  const {
+    isAuthenticated,
+    loading: authLoading,
+    error: authError,
+    status,
+    retry,
+    retryAfter
+  } = useRequireAuth()
   const [artist, setArtist] = useState<Artist | null>(null)
   const [albums, setAlbums] = useState<Album[]>([])
   const [offset, setOffset] = useState(0)
@@ -46,39 +54,49 @@ export default function ArtistAlbumsPage({ params }: { params: Promise<{ id: str
   useEffect(() => {
     async function loadArtist() {
       try {
-        const res = await fetch(`${API}/api/artists/${resolvedParams.id}`, { credentials: 'include' })
+        const res = await fetch(`${API}/api/artists/${resolvedParams.id}`, {
+          credentials: 'include'
+        })
+
         if (res.ok) {
           const data = await res.json()
+
           setArtist(data)
         }
       } catch (error) {
         console.error('Erro ao carregar artista:', error)
       }
     }
+
     loadArtist()
   }, [resolvedParams.id])
 
   const load = useCallback(async () => {
-    if (loading || !hasMore) return
-    
+    if (loading || !hasMore) {
+      return
+    }
+
     setLoading(true)
+
     try {
       const res = await fetch(
         `${API}/api/artists/${resolvedParams.id}/albums?limit=${limit}&offset=${offset}`,
         { credentials: 'include' }
       )
+
       if (res.ok) {
         const data = await res.json()
-        
+
         if (data.items && data.items.length > 0) {
-          setAlbums(p => {
-            const existingIds = new Set(p.map(album => album.id))
+          setAlbums((p) => {
+            const existingIds = new Set(p.map((album) => album.id))
             const newItems = data.items.filter((item: Album) => !existingIds.has(item.id))
+
             return [...p, ...newItems]
           })
-          setOffset(p => p + data.items.length)
+          setOffset((p) => p + data.items.length)
         }
-        
+
         setHasMore(data.next !== null && data.items.length > 0)
       }
     } catch (error) {
@@ -93,6 +111,17 @@ export default function ArtistAlbumsPage({ params }: { params: Promise<{ id: str
       load()
     }
   }, [])
+
+  if (authError) {
+    return (
+      <AuthFeedback
+        error={authError}
+        status={status}
+        retry={retry}
+        retryAfter={retryAfter}
+      />
+    )
+  }
 
   if (authLoading) {
     return (
@@ -116,17 +145,17 @@ export default function ArtistAlbumsPage({ params }: { params: Promise<{ id: str
           >
             ←
           </button>
-          
+
           {artist.images?.[0] && (
-            <img 
-              src={artist.images[0].url} 
+            <img
+              src={artist.images[0].url}
               alt={artist.name}
-              width={120} 
-              height={120} 
+              width={120}
+              height={120}
               className={styles.artistImage}
             />
           )}
-          
+
           <div className={styles.artistInfo}>
             <h1 className={styles.artistName}>{artist.name}</h1>
             {artist.followers && (
@@ -140,7 +169,7 @@ export default function ArtistAlbumsPage({ params }: { params: Promise<{ id: str
 
       <div className={styles.albumsList}>
         {albums.map((album) => (
-          <div 
+          <div
             key={album.id}
             onClick={() => {
               if (album.external_urls?.spotify) {
@@ -150,11 +179,11 @@ export default function ArtistAlbumsPage({ params }: { params: Promise<{ id: str
             className={styles.albumCard}
           >
             {album.images?.[0] ? (
-              <img 
-                src={album.images[0].url} 
+              <img
+                src={album.images[0].url}
                 alt={album.name}
-                width={64} 
-                height={64} 
+                width={64}
+                height={64}
                 className={styles.albumImage}
               />
             ) : (
@@ -162,24 +191,20 @@ export default function ArtistAlbumsPage({ params }: { params: Promise<{ id: str
             )}
             <div className={styles.albumInfo}>
               <h3 className={styles.albumName}>{album.name}</h3>
-              <p className={styles.albumYear}>
-                {formatDate(album.release_date)}
-              </p>
+              <p className={styles.albumYear}>{formatDate(album.release_date)}</p>
             </div>
           </div>
         ))}
       </div>
 
       {albums.length === 0 && !loading && (
-        <p className={styles.emptyState}>
-          Nenhum álbum encontrado para este artista.
-        </p>
+        <p className={styles.emptyState}>Nenhum álbum encontrado para este artista.</p>
       )}
 
       {hasMore && albums.length > 0 && (
         <div className={styles.loadMoreWrapper}>
-          <button 
-            onClick={load} 
+          <button
+            onClick={load}
             disabled={loading}
             className={styles.loadMoreButton}
           >

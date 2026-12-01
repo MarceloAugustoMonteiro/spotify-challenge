@@ -27,7 +27,7 @@
   align-items: center;
   gap: 16px;
   padding: 0px 33px 24px;
-  color: #949EA2;
+  color: #949ea2;
   text-decoration: none;
   font-size: 19px;
   font-weight: 700;
@@ -37,11 +37,11 @@
 }
 
 .navLink:hover {
-  color: #FFFFFF;
+  color: #ffffff;
 }
 
 .navLink.active {
-  color: #FFFFFF;
+  color: #ffffff;
   font-weight: 700;
 }
 
@@ -59,7 +59,7 @@
   gap: 26px;
   background: transparent;
   border: none;
-  color: #FFFFFF;
+  color: #ffffff;
   font-size: 19px;
   font-weight: 700;
   cursor: pointer;
@@ -97,7 +97,7 @@
 .hamburgerLine {
   width: 24px;
   height: 2px;
-  background-color: #FFFFFF;
+  background-color: #ffffff;
   border-radius: 2px;
   transition: all 0.3s ease;
 }
@@ -111,7 +111,7 @@
 }
 
 .hamburger:hover .hamburgerLine {
-  background-color: #57B660;
+  background-color: #57b660;
 }
 
 .hamburgerLineOpen:nth-child(1) {

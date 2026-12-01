@@ -24,14 +24,20 @@ export default function Sidebar() {
   return (
     <>
       <header className={styles.mobileHeader}>
-        <button 
+        <button
           className={styles.hamburger}
           onClick={() => setIsOpen(!isOpen)}
           aria-label="Menu"
         >
-          <span className={`${styles.hamburgerLine} ${isOpen ? styles.hamburgerLineOpen : ''}`}></span>
-          <span className={`${styles.hamburgerLine} ${isOpen ? styles.hamburgerLineOpen : ''}`}></span>
-          <span className={`${styles.hamburgerLine} ${isOpen ? styles.hamburgerLineOpen : ''}`}></span>
+          <span
+            className={`${styles.hamburgerLine} ${isOpen ? styles.hamburgerLineOpen : ''}`}
+          ></span>
+          <span
+            className={`${styles.hamburgerLine} ${isOpen ? styles.hamburgerLineOpen : ''}`}
+          ></span>
+          <span
+            className={`${styles.hamburgerLine} ${isOpen ? styles.hamburgerLineOpen : ''}`}
+          ></span>
         </button>
 
         <div className={styles.mobileHeaderLogo}>
@@ -40,7 +46,7 @@ export default function Sidebar() {
       </header>
 
       {isOpen && (
-        <div 
+        <div
           className={styles.overlay}
           onClick={() => setIsOpen(false)}
         />
@@ -55,6 +61,7 @@ export default function Sidebar() {
           {navItems.map((item) => {
             const isActive = pathname === item.path
             const IconComponent = item.icon
+
             return (
               <Link
                 key={item.path}
@@ -73,7 +80,9 @@ export default function Sidebar() {
 
         <div className={styles.footer}>
           <button className={styles.installButton}>
-            <span className={styles.installIcon}><PwaIcon /></span>
+            <span className={styles.installIcon}>
+              <PwaIcon />
+            </span>
             Instalar PWA
           </button>
         </div>

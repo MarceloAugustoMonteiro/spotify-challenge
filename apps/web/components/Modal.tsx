@@ -11,7 +11,9 @@ interface ModalProps {
 }
 
 export default function Modal({ isOpen, onClose, title, message, type = 'info' }: ModalProps) {
-  if (!isOpen) return null
+  if (!isOpen) {
+    return null
+  }
 
   const getIcon = () => {
     switch (type) {
@@ -25,24 +27,33 @@ export default function Modal({ isOpen, onClose, title, message, type = 'info' }
   }
 
   return (
-    <div className={styles.modalOverlay} onClick={onClose}>
-      <div className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
-        <button onClick={onClose} className={styles.modalClose}>
+    <div
+      className={styles.modalOverlay}
+      onClick={onClose}
+    >
+      <div
+        className={styles.modalContent}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          onClick={onClose}
+          className={styles.modalClose}
+        >
           ×
         </button>
 
-        <div className={`${styles.modalIcon} ${styles[type]}`}>
-          {getIcon()}
-        </div>
+        <div className={`${styles.modalIcon} ${styles[type]}`}>{getIcon()}</div>
 
         <h2 className={styles.modalTitle}>{title}</h2>
         <p className={styles.modalMessage}>{message}</p>
 
-        <button onClick={onClose} className={styles.modalButton}>
+        <button
+          onClick={onClose}
+          className={styles.modalButton}
+        >
           OK
         </button>
       </div>
     </div>
   )
 }
-

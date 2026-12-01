@@ -68,17 +68,19 @@ const createMockPlaylistsList = () => ({
 
 const createTestApp = () => {
   const app = express()
+
   app.use(express.json())
   app.use(cookieParser())
   app.use('/api', spotifyRouter)
+
   return app
 }
 
 const createValidToken = () => {
   return jwt.sign(
-    { 
-      access_token: MOCK_ACCESS_TOKEN, 
-      refresh_token: MOCK_REFRESH_TOKEN 
+    {
+      access_token: MOCK_ACCESS_TOKEN,
+      refresh_token: MOCK_REFRESH_TOKEN
     },
     JWT_SECRET,
     { expiresIn: '1h' }
@@ -87,9 +89,9 @@ const createValidToken = () => {
 
 const createExpiredToken = () => {
   return jwt.sign(
-    { 
-      access_token: MOCK_ACCESS_TOKEN, 
-      refresh_token: MOCK_REFRESH_TOKEN 
+    {
+      access_token: MOCK_ACCESS_TOKEN,
+      refresh_token: MOCK_REFRESH_TOKEN
     },
     JWT_SECRET,
     { expiresIn: '-1h' }
@@ -101,13 +103,19 @@ describe('Spotify API Routes', () => {
 
   beforeEach(() => {
     app = createTestApp()
-    vi.clearAllMocks()
+    vi.resetAllMocks()
   })
 
   describe('GET /api/me', () => {
     it.each([
-      ['Active premium subscription required for the owner of the app. When the subscription status changes, it can take a few hours before requests are allowed again.', 'spotify_owner_premium_required'],
-      [{ error: { message: 'Active premium subscription required for the owner of the app.' } }, 'spotify_owner_premium_required'],
+      [
+        'Active premium subscription required for the owner of the app. When the subscription status changes, it can take a few hours before requests are allowed again.',
+        'spotify_owner_premium_required'
+      ],
+      [
+        { error: { message: 'Active premium subscription required for the owner of the app.' } },
+        'spotify_owner_premium_required'
+      ],
       [{ error: { message: 'User not registered in the app' } }, 'spotify_forbidden']
     ])('should distinguish Spotify access restrictions: %j', async (data, expectedError) => {
       vi.mocked(axios.isAxiosError).mockReturnValueOnce(true)
@@ -160,7 +168,7 @@ describe('Spotify API Routes', () => {
 
     it('should return 401 when JWT token is expired', async () => {
       const expiredToken = createExpiredToken()
-      
+
       const response = await request(app)
         .get('/api/me')
         .set('Cookie', [`${COOKIE_NAME}=${expiredToken}`])
@@ -214,7 +222,7 @@ describe('Spotify API Routes', () => {
       expect(response.body).toEqual({ error: 'unauthorized' })
     })
 
-    it('should handle Spotify API errors gracefully', async () => {
+    it('should report unexpected failures without treating them as lost sessions', async () => {
       vi.mocked(axios.get).mockRejectedValueOnce(new Error('Spotify API Error'))
 
       const token = createValidToken()
@@ -222,8 +230,8 @@ describe('Spotify API Routes', () => {
         .get('/api/top-artists')
         .set('Cookie', [`${COOKIE_NAME}=${token}`])
 
-      expect(response.status).toBe(401)
-      expect(response.body).toEqual({ error: 'unauthorized' })
+      expect(response.status).toBe(500)
+      expect(response.body).toEqual({ error: 'internal_error' })
     })
   })
 
@@ -254,16 +262,17 @@ describe('Spotify API Routes', () => {
     })
 
     it('should handle invalid artist ID', async () => {
+      vi.mocked(axios.isAxiosError).mockReturnValueOnce(true)
       vi.mocked(axios.get).mockRejectedValueOnce({
         response: { status: 404, data: { error: 'not found' } }
       })
 
       const token = createValidToken()
       const response = await request(app)
-        .get('/api/artists/invalid_id')
+        .get('/api/artists/invalidid')
         .set('Cookie', [`${COOKIE_NAME}=${token}`])
 
-      expect(response.status).toBe(401)
+      expect(response.status).toBe(404)
     })
   })
 
@@ -393,7 +402,7 @@ describe('Spotify API Routes', () => {
       )
     })
 
-    it('should return 400 when playlist creation fails', async () => {
+    it('should return 500 when playlist creation fails', async () => {
       vi.mocked(axios.get).mockRejectedValueOnce(new Error('API Error'))
 
       const token = createValidToken()
@@ -402,19 +411,17 @@ describe('Spotify API Routes', () => {
         .set('Cookie', [`${COOKIE_NAME}=${token}`])
         .send({ name: 'New Playlist' })
 
-      expect(response.status).toBe(400)
-      expect(response.body).toEqual({ error: 'create_failed' })
+      expect(response.status).toBe(500)
+      expect(response.body).toEqual({ error: 'internal_error' })
     })
 
-    it('should return 400 when not authenticated', async () => {
-      const response = await request(app)
-        .post('/api/playlists')
-        .send({ name: 'New Playlist' })
+    it('should return 401 when not authenticated', async () => {
+      const response = await request(app).post('/api/playlists').send({ name: 'New Playlist' })
 
-      expect(response.status).toBe(400)
+      expect(response.status).toBe(401)
     })
 
-    it('should sanitize playlist name with special characters', async () => {
+    it('should pass a valid name containing special characters as text', async () => {
       vi.mocked(axios.get).mockResolvedValueOnce({
         data: createMockUser()
       } as any)

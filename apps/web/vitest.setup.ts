@@ -21,4 +21,3 @@ vi.mock('next/navigation', () => ({
 }))
 
 global.fetch = vi.fn()
-

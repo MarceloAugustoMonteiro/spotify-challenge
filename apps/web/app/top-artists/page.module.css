@@ -13,12 +13,12 @@
   margin-bottom: 8px;
   font-family: 'Rubik', sans-serif;
   font-weight: 700;
-  color: #FFFFFF;
+  color: #ffffff;
 }
 
 .subtitle {
   font-size: 16px;
-  color: #949EA2;
+  color: #949ea2;
   font-family: 'DM Sans', sans-serif;
 }
 
@@ -51,7 +51,7 @@
 .artistName {
   font-size: 18px;
   font-weight: 500;
-  color: #FFFFFF;
+  color: #ffffff;
   font-family: 'DM Sans', sans-serif;
 }
 
@@ -71,7 +71,7 @@
   padding: 12px 32px;
   font-size: 14px;
   font-weight: 700;
-  background-color: #57B660;
+  background-color: #57b660;
   color: #181414;
   border: none;
   border-radius: 32px;
@@ -81,7 +81,7 @@
 }
 
 .loadMoreButton:hover {
-  background-color: #6BC975;
+  background-color: #6bc975;
 }
 
 .loadMoreButton:disabled {
@@ -115,4 +115,3 @@
     height: 48px;
   }
 }
-

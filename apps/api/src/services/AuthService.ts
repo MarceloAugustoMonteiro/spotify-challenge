@@ -1,11 +1,12 @@
-import axios from 'axios'
+import { spotifyClient } from '../http/spotifyClient'
+import { env } from '../config/env'
 import jwt from 'jsonwebtoken'
 
 const SPOTIFY_AUTH_URL = 'https://accounts.spotify.com/api/token'
-const CLIENT_ID = process.env.SPOTIFY_CLIENT_ID!
-const CLIENT_SECRET = process.env.SPOTIFY_CLIENT_SECRET!
-const REDIRECT_URI = process.env.SPOTIFY_REDIRECT_URI!
-const JWT_SECRET = process.env.JWT_SECRET!
+const CLIENT_ID = env.SPOTIFY_CLIENT_ID
+const CLIENT_SECRET = env.SPOTIFY_CLIENT_SECRET
+const REDIRECT_URI = env.SPOTIFY_REDIRECT_URI
+const JWT_SECRET = env.JWT_SECRET
 
 interface SpotifyTokenResponse {
   access_token: string
@@ -28,7 +29,7 @@ export class AuthService {
 
     const basic = Buffer.from(`${CLIENT_ID}:${CLIENT_SECRET}`).toString('base64')
 
-    const { data } = await axios.post<SpotifyTokenResponse>(
+    const { data } = await spotifyClient.post<SpotifyTokenResponse>(
       SPOTIFY_AUTH_URL,
       body.toString(),
       {
@@ -49,7 +50,7 @@ export class AuthService {
     }
 
     const expiresIn = Math.floor(spotifyTokens.expires_in * 0.9)
-    
+
     return jwt.sign(payload, JWT_SECRET, { expiresIn })
   }
 
@@ -59,6 +60,7 @@ export class AuthService {
 
   extractAccessToken(jwtToken: string): string {
     const decoded = this.verifyJWTToken(jwtToken)
+
     return decoded.access_token
   }
 
@@ -70,7 +72,7 @@ export class AuthService {
 
     const basic = Buffer.from(`${CLIENT_ID}:${CLIENT_SECRET}`).toString('base64')
 
-    const { data } = await axios.post<SpotifyTokenResponse>(
+    const { data } = await spotifyClient.post<SpotifyTokenResponse>(
       SPOTIFY_AUTH_URL,
       body.toString(),
       {
@@ -107,4 +109,3 @@ export class AuthService {
 }
 
 export const authService = new AuthService()
-

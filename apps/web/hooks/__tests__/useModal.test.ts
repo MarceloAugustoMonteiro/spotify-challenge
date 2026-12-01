@@ -126,7 +126,7 @@ describe('useModal', () => {
   it('should handle long strings for title and message', () => {
     const longTitle = 'A'.repeat(100)
     const longMessage = 'B'.repeat(500)
-    
+
     const { result } = renderHook(() => useModal())
 
     act(() => {
@@ -140,7 +140,7 @@ describe('useModal', () => {
   it('should handle special characters in title and message', () => {
     const specialTitle = 'Test <script>alert("xss")</script>'
     const specialMessage = 'Message with & < > " \' characters'
-    
+
     const { result } = renderHook(() => useModal())
 
     act(() => {

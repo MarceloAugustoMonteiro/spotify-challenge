@@ -8,29 +8,42 @@ export class OAuthStateService {
 
   create(): string {
     const now = Date.now()
+
     for (const [state, expiresAt] of this.attempts) {
-      if (expiresAt <= now) this.attempts.delete(state)
+      if (expiresAt <= now) {
+        this.attempts.delete(state)
+      }
     }
+
     if (this.attempts.size >= MAX_PENDING_ATTEMPTS) {
       throw new Error('oauth_attempt_capacity_reached')
     }
 
     const state = randomBytes(32).toString('hex')
+
     this.attempts.set(state, now + OAUTH_STATE_TTL_MS)
+
     return state
   }
 
   consume(state: unknown, browserState: unknown): boolean {
-    if (typeof state !== 'string' || typeof browserState !== 'string' ||
-        !/^[a-f0-9]{64}$/.test(state) || !/^[a-f0-9]{64}$/.test(browserState)) {
+    if (
+      typeof state !== 'string' ||
+      typeof browserState !== 'string' ||
+      !/^[a-f0-9]{64}$/.test(state) ||
+      !/^[a-f0-9]{64}$/.test(browserState)
+    ) {
       return false
     }
+
     if (!timingSafeEqual(Buffer.from(state, 'hex'), Buffer.from(browserState, 'hex'))) {
       return false
     }
 
     const expiresAt = this.attempts.get(state)
+
     this.attempts.delete(state)
+
     return expiresAt !== undefined && expiresAt > Date.now()
   }
 }

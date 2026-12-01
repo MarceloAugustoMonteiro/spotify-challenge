@@ -13,7 +13,7 @@ export function useModal() {
     isOpen: false,
     title: '',
     message: '',
-    type: 'info',
+    type: 'info'
   })
 
   const showSuccess = (title: string, message: string) => {
@@ -21,7 +21,7 @@ export function useModal() {
       isOpen: true,
       title,
       message,
-      type: 'success',
+      type: 'success'
     })
   }
 
@@ -30,7 +30,7 @@ export function useModal() {
       isOpen: true,
       title,
       message,
-      type: 'error',
+      type: 'error'
     })
   }
 
@@ -39,14 +39,14 @@ export function useModal() {
       isOpen: true,
       title,
       message,
-      type: 'info',
+      type: 'info'
     })
   }
 
   const closeModal = () => {
     setModalState((prev) => ({
       ...prev,
-      isOpen: false,
+      isOpen: false
     }))
   }
 
@@ -55,7 +55,6 @@ export function useModal() {
     showSuccess,
     showError,
     showInfo,
-    closeModal,
+    closeModal
   }
 }
-
