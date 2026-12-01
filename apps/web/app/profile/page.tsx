@@ -1,4 +1,5 @@
 'use client'
+import AuthFeedback from '../../components/AuthFeedback'
 import React, { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useRequireAuth } from '../../hooks/useRequireAuth'
@@ -21,7 +22,14 @@ interface UserProfile {
 
 export default function ProfilePage() {
   const router = useRouter()
-  const { isAuthenticated, loading: authLoading } = useRequireAuth()
+  const {
+    isAuthenticated,
+    loading: authLoading,
+    error: authError,
+    status,
+    retry,
+    retryAfter
+  } = useRequireAuth()
   const { modalState, showSuccess, showError, closeModal } = useModal()
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [loading, setLoading] = useState(true)
@@ -29,13 +37,17 @@ export default function ProfilePage() {
   const [isLoggingOut, setIsLoggingOut] = useState(false)
 
   useEffect(() => {
-    if (!isAuthenticated || authLoading) return
+    if (!isAuthenticated || authLoading) {
+      return
+    }
 
     async function loadProfile() {
       try {
         const res = await fetch(`${API}/api/me`, { credentials: 'include' })
+
         if (res.ok) {
           const data = await res.json()
+
           setProfile(data)
         } else {
           if (res.status !== 401) {
@@ -48,12 +60,15 @@ export default function ProfilePage() {
         setLoading(false)
       }
     }
+
     loadProfile()
   }, [isAuthenticated, authLoading])
 
   const handleLogout = async () => {
-    if (isLoggingOut) return
-    
+    if (isLoggingOut) {
+      return
+    }
+
     setIsLoggingOut(true)
 
     try {
@@ -65,7 +80,7 @@ export default function ProfilePage() {
 
       if (response.ok) {
         showSuccess('Logout realizado', 'Você foi desconectado com sucesso!')
-        
+
         setTimeout(() => {
           window.location.href = '/'
         }, 2000)
@@ -78,6 +93,17 @@ export default function ProfilePage() {
       showError('Erro', 'Ocorreu um erro ao tentar deslogar. Tente novamente.')
       setIsLoggingOut(false)
     }
+  }
+
+  if (authError) {
+    return (
+      <AuthFeedback
+        error={authError}
+        status={status}
+        retry={retry}
+        retryAfter={retryAfter}
+      />
+    )
   }
 
   if (authLoading || loading) {
@@ -95,10 +121,11 @@ export default function ProfilePage() {
   if (error || !profile) {
     return (
       <div className={styles.errorContainer}>
-        <p className={styles.errorMessage}>
-          {error || 'Erro ao carregar perfil'}
-        </p>
-        <button onClick={() => router.push('/')} className={styles.errorLink}>
+        <p className={styles.errorMessage}>{error || 'Erro ao carregar perfil'}</p>
+        <button
+          onClick={() => router.push('/')}
+          className={styles.errorLink}
+        >
           Voltar para home
         </button>
       </div>
@@ -108,18 +135,16 @@ export default function ProfilePage() {
   return (
     <div className={styles.container}>
       {profile.images?.[0] && (
-        <img 
-          src={profile.images[0].url} 
+        <img
+          src={profile.images[0].url}
           alt={profile.display_name}
-          width={128} 
-          height={128} 
+          width={128}
+          height={128}
           className={styles.profileImage}
         />
       )}
-      
-      <h1 className={styles.profileName}>
-        {profile.display_name}
-      </h1>
+
+      <h1 className={styles.profileName}>{profile.display_name}</h1>
 
       <button
         onClick={handleLogout}

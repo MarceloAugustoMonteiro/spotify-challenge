@@ -8,16 +8,10 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
-      exclude: [
-        'node_modules/',
-        'dist/',
-        '**/*.config.ts',
-        '**/*.d.ts'
-      ]
+      exclude: ['node_modules/', 'dist/', '**/*.config.ts', '**/*.d.ts']
     }
   },
   esbuild: {
     target: 'es2022'
   }
 })
-

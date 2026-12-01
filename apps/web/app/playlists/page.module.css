@@ -20,12 +20,12 @@
   margin-bottom: 8px;
   font-family: 'Rubik', sans-serif;
   font-weight: 700;
-  color: #FFFFFF;
+  color: #ffffff;
 }
 
 .subtitle {
   font-size: 16px;
-  color: #949EA2;
+  color: #949ea2;
   font-family: 'DM Sans', sans-serif;
 }
 
@@ -33,7 +33,7 @@
   padding: 12px 43px 11px;
   font-size: 16px;
   font-weight: 700;
-  background-color: #57B660;
+  background-color: #57b660;
   color: #181414;
   border: none;
   border-radius: 24px;
@@ -43,7 +43,7 @@
 }
 
 .createButton:hover {
-  background-color: #6BC975;
+  background-color: #6bc975;
 }
 
 .playlistsList {
@@ -91,7 +91,7 @@
 .playlistName {
   font-size: 16px;
   font-weight: 500;
-  color: #FFFFFF;
+  color: #ffffff;
   margin-bottom: 4px;
   font-family: 'DM Sans', sans-serif;
 }
@@ -118,7 +118,7 @@
   padding: 12px 32px;
   font-size: 14px;
   font-weight: 700;
-  background-color: #57B660;
+  background-color: #57b660;
   color: #181414;
   border: none;
   border-radius: 32px;
@@ -128,7 +128,7 @@
 }
 
 .loadMoreButton:hover {
-  background-color: #6BC975;
+  background-color: #6bc975;
 }
 
 .loadMoreButton:disabled {
@@ -164,7 +164,7 @@
   right: 16px;
   background: transparent;
   border: none;
-  color: #FFFFFF;
+  color: #ffffff;
   font-size: 24px;
   cursor: pointer;
   padding: 8px;
@@ -175,7 +175,7 @@
   margin-bottom: 8px;
   text-align: center;
   font-family: 'Rubik', sans-serif;
-  color: #FFFFFF;
+  color: #ffffff;
 }
 
 .modalForm {
@@ -189,7 +189,7 @@
   background-color: rgba(255, 255, 255, 0.1);
   border: none;
   border-radius: 8px;
-  color: #FFFFFF;
+  color: #ffffff;
   margin-bottom: 24px;
   font-family: 'DM Sans', sans-serif;
   text-align: center;
@@ -209,7 +209,7 @@
   padding: 14px;
   font-size: 16px;
   font-weight: 700;
-  background-color: #57B660;
+  background-color: #57b660;
   color: #181414;
   border: none;
   border-radius: 32px;
@@ -219,7 +219,7 @@
 }
 
 .modalSubmitButton:hover {
-  background-color: #6BC975;
+  background-color: #6bc975;
 }
 
 @media (max-width: 1024px) {
@@ -271,4 +271,3 @@
     font-size: 20px;
   }
 }
-

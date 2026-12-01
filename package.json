@@ -5,7 +5,13 @@
   "scripts": {
     "dev": "docker compose up --build",
     "build": "pnpm -r build",
-    "lint": "pnpm -r lint",
-    "test": "pnpm -r test"
+    "lint": "pnpm format:check && pnpm -r lint",
+    "test": "pnpm -r test",
+    "format": "prettier --write \"apps/**/*.{ts,tsx,js,json,css}\" package.json tsconfig.base.json .prettierrc.json",
+    "format:check": "prettier --check \"apps/**/*.{ts,tsx,js,json,css}\" package.json tsconfig.base.json .prettierrc.json",
+    "lint:fix": "pnpm format && pnpm --filter api exec eslint . --fix && pnpm --filter web exec next lint --dir app --dir components --dir hooks --dir providers --dir utils --fix && pnpm format"
+  },
+  "devDependencies": {
+    "prettier": "3.6.2"
   }
 }

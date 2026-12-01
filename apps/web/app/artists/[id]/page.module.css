@@ -16,7 +16,7 @@
 .backButton {
   background: transparent;
   border: none;
-  color: #FFFFFF;
+  color: #ffffff;
   font-size: 24px;
   cursor: pointer;
   padding: 8px;
@@ -37,7 +37,7 @@
   margin-bottom: 8px;
   font-family: 'Rubik', sans-serif;
   font-weight: 700;
-  color: #FFFFFF;
+  color: #ffffff;
 }
 
 .artistFollowers {
@@ -90,7 +90,7 @@
 .albumName {
   font-size: 16px;
   font-weight: 500;
-  color: #FFFFFF;
+  color: #ffffff;
   margin-bottom: 4px;
   font-family: 'DM Sans', sans-serif;
 }
@@ -117,7 +117,7 @@
   padding: 12px 32px;
   font-size: 14px;
   font-weight: 700;
-  background-color: #57B660;
+  background-color: #57b660;
   color: #181414;
   border: none;
   border-radius: 32px;
@@ -127,7 +127,7 @@
 }
 
 .loadMoreButton:hover {
-  background-color: #6BC975;
+  background-color: #6bc975;
 }
 
 .loadMoreButton:disabled {
@@ -179,4 +179,3 @@
     height: 48px;
   }
 }
-

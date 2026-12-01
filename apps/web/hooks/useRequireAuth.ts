@@ -4,15 +4,15 @@ import { useRouter } from 'next/navigation'
 import { useAuth } from './useAuth'
 
 export function useRequireAuth() {
-  const { isAuthenticated, loading } = useAuth()
+  const auth = useAuth()
+  const { isAuthenticated, loading, error } = auth
   const router = useRouter()
 
   useEffect(() => {
-    if (!loading && !isAuthenticated) {
+    if (!loading && !isAuthenticated && !error) {
       router.push('/')
     }
-  }, [isAuthenticated, loading, router])
+  }, [isAuthenticated, loading, error, router])
 
-  return { isAuthenticated, loading }
+  return auth
 }
-

@@ -1,4 +1,5 @@
 'use client'
+import AuthFeedback from '../../components/AuthFeedback'
 import React, { useEffect, useState, useCallback } from 'react'
 import { useRequireAuth } from '../../hooks/useRequireAuth'
 import Modal from '../../components/Modal'
@@ -25,7 +26,14 @@ interface Playlist {
 }
 
 export default function PlaylistsPage() {
-  const { isAuthenticated, loading: authLoading } = useRequireAuth()
+  const {
+    isAuthenticated,
+    loading: authLoading,
+    error: authError,
+    status,
+    retry,
+    retryAfter
+  } = useRequireAuth()
   const [playlists, setPlaylists] = useState<Playlist[]>([])
   const [offset, setOffset] = useState(0)
   const [loading, setLoading] = useState(false)
@@ -36,26 +44,30 @@ export default function PlaylistsPage() {
   const limit = 20
 
   const load = useCallback(async () => {
-    if (loading || !hasMore) return
-    
+    if (loading || !hasMore) {
+      return
+    }
+
     setLoading(true)
+
     try {
-      const res = await fetch(
-        `${API}/api/playlists?limit=${limit}&offset=${offset}`, 
-        { credentials: 'include' }
-      )
+      const res = await fetch(`${API}/api/playlists?limit=${limit}&offset=${offset}`, {
+        credentials: 'include'
+      })
+
       if (res.ok) {
         const data = await res.json()
-        
+
         if (data.items && data.items.length > 0) {
-          setPlaylists(p => {
-            const existingIds = new Set(p.map(pl => pl.id))
+          setPlaylists((p) => {
+            const existingIds = new Set(p.map((pl) => pl.id))
             const newItems = data.items.filter((item: Playlist) => !existingIds.has(item.id))
+
             return [...p, ...newItems]
           })
-          setOffset(p => p + data.items.length)
+          setOffset((p) => p + data.items.length)
         }
-        
+
         setHasMore(data.next !== null && data.items.length > 0)
       }
     } catch (error) {
@@ -73,7 +85,10 @@ export default function PlaylistsPage() {
 
   const createPlaylist = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!newPlaylistName.trim()) return
+
+    if (!newPlaylistName.trim()) {
+      return
+    }
 
     try {
       const res = await fetch(`${API}/api/playlists`, {
@@ -88,9 +103,14 @@ export default function PlaylistsPage() {
 
       if (res.ok) {
         const newPlaylist = await res.json()
-        setPlaylists(prevPlaylists => {
-          const exists = prevPlaylists.some(p => p.id === newPlaylist.id)
-          if (exists) return prevPlaylists
+
+        setPlaylists((prevPlaylists) => {
+          const exists = prevPlaylists.some((p) => p.id === newPlaylist.id)
+
+          if (exists) {
+            return prevPlaylists
+          }
+
           return [newPlaylist, ...prevPlaylists]
         })
         setNewPlaylistName('')
@@ -102,6 +122,17 @@ export default function PlaylistsPage() {
     } catch (error) {
       showError('Erro', 'Ocorreu um erro ao criar a playlist. Verifique sua conexão.')
     }
+  }
+
+  if (authError) {
+    return (
+      <AuthFeedback
+        error={authError}
+        status={status}
+        retry={retry}
+        retryAfter={retryAfter}
+      />
+    )
   }
 
   if (authLoading) {
@@ -123,7 +154,7 @@ export default function PlaylistsPage() {
           <h1 className={styles.title}>Minhas Playlists</h1>
           <p className={styles.subtitle}>Sua coleção pessoal de playlists</p>
         </div>
-        <button 
+        <button
           onClick={() => setShowCreateModal(true)}
           className={styles.createButton}
         >
@@ -133,7 +164,7 @@ export default function PlaylistsPage() {
 
       <div className={styles.playlistsList}>
         {playlists.map((playlist) => (
-          <div 
+          <div
             key={playlist.id}
             className={styles.playlistCard}
             onClick={() => {
@@ -143,11 +174,11 @@ export default function PlaylistsPage() {
             }}
           >
             {playlist.images?.[0] ? (
-              <img 
-                src={playlist.images[0].url} 
+              <img
+                src={playlist.images[0].url}
                 alt={playlist.name}
-                width={64} 
-                height={64} 
+                width={64}
+                height={64}
                 className={styles.playlistImage}
               />
             ) : (
@@ -155,9 +186,7 @@ export default function PlaylistsPage() {
             )}
             <div className={styles.playlistInfo}>
               <h3 className={styles.playlistName}>{playlist.name}</h3>
-              <p className={styles.playlistOwner}>
-                {playlist.owner?.display_name}
-              </p>
+              <p className={styles.playlistOwner}>{playlist.owner?.display_name}</p>
             </div>
           </div>
         ))}
@@ -171,8 +200,8 @@ export default function PlaylistsPage() {
 
       {hasMore && playlists.length > 0 && (
         <div className={styles.loadMoreWrapper}>
-          <button 
-            onClick={load} 
+          <button
+            onClick={load}
             disabled={loading}
             className={styles.loadMoreButton}
           >
@@ -182,11 +211,11 @@ export default function PlaylistsPage() {
       )}
 
       {showCreateModal && (
-        <div 
+        <div
           className={styles.modalOverlay}
           onClick={() => setShowCreateModal(false)}
         >
-          <div 
+          <div
             className={styles.modalContent}
             onClick={(e) => e.stopPropagation()}
           >
@@ -197,11 +226,12 @@ export default function PlaylistsPage() {
               ×
             </button>
 
-            <h2 className={styles.modalTitle}>
-              Dê um nome a sua playlist
-            </h2>
+            <h2 className={styles.modalTitle}>Dê um nome a sua playlist</h2>
 
-            <form onSubmit={createPlaylist} className={styles.modalForm}>
+            <form
+              onSubmit={createPlaylist}
+              className={styles.modalForm}
+            >
               <input
                 type="text"
                 value={newPlaylistName}
@@ -211,8 +241,11 @@ export default function PlaylistsPage() {
                 autoFocus
                 className={styles.modalInput}
               />
-              
-              <button type="submit" className={styles.modalSubmitButton}>
+
+              <button
+                type="submit"
+                className={styles.modalSubmitButton}
+              >
                 Criar
               </button>
             </form>

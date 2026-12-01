@@ -25,14 +25,17 @@ const beginLogin = async (app: express.Application) => {
   const response = await request(app).get('/auth/login')
   const state = new URL(response.headers.location).searchParams.get('state')!
   const cookies = response.headers['set-cookie'] as unknown as string[]
+
   return { state, cookie: cookies[0].split(';')[0] }
 }
 
 const createTestApp = () => {
   const app = express()
+
   app.use(express.json())
   app.use(cookieParser())
   app.use('/auth', authRouter)
+
   return app
 }
 
@@ -51,6 +54,7 @@ describe('Auth Routes', () => {
       const first = await request(app).get('/auth/login')
       const second = await request(app).get('/auth/login')
       const state = new URL(first.headers.location).searchParams.get('state')!
+
       expect(state).toMatch(/^[a-f0-9]{64}$/)
       expect(new URL(second.headers.location).searchParams.get('state')).not.toBe(state)
       expect(first.headers['set-cookie'][0]).toContain(`${COOKIE_NAME}_oauth_state=${state}`)
@@ -82,51 +86,81 @@ describe('Auth Routes', () => {
         'user-top-read'
       ]
 
-      requiredScopes.forEach(scope => {
+      requiredScopes.forEach((scope) => {
         expect(location).toContain(scope)
       })
     })
   })
 
   describe('GET /auth/callback', () => {
-    it.each(['missing_state', 'missing_cookie', 'mismatched', 'unknown', 'expired', 'malformed'])('rejects %s state before exchanging tokens', async (scenario) => {
-      const attempt = await beginLogin(app)
-      let state = attempt.state
-      let cookie = attempt.cookie
-      if (scenario === 'mismatched') state = '0'.repeat(64)
-      if (scenario === 'unknown') {
-        state = '1'.repeat(64)
-        cookie = `${COOKIE_NAME}_oauth_state=${state}`
-      }
-      if (scenario === 'expired') vi.spyOn(Date, 'now').mockReturnValue(Date.now() + OAUTH_STATE_TTL_MS + 1)
-      const callback = request(app).get('/auth/callback').query({ code: TEST_CODE })
-      if (scenario !== 'missing_cookie') callback.set('Cookie', cookie)
-      if (scenario !== 'missing_state') callback.query({ state: scenario === 'malformed' ? [state, state] : state })
-      const response = await callback
+    it.each(['missing_state', 'missing_cookie', 'mismatched', 'unknown', 'expired', 'malformed'])(
+      'rejects %s state before exchanging tokens',
+      async (scenario) => {
+        const attempt = await beginLogin(app)
+        let state = attempt.state
+        let cookie = attempt.cookie
 
-      expect(response.status).toBe(400)
-      expect(response.body).toEqual({ error: 'invalid_oauth_state' })
-      expect(axios.post).not.toHaveBeenCalled()
-      const cookies = response.headers['set-cookie'] as unknown as string[]
-      expect(cookies.some(cookie => cookie.startsWith(`${COOKIE_NAME}=`))).toBe(false)
-    })
+        if (scenario === 'mismatched') {
+          state = '0'.repeat(64)
+        }
+
+        if (scenario === 'unknown') {
+          state = '1'.repeat(64)
+          cookie = `${COOKIE_NAME}_oauth_state=${state}`
+        }
+
+        if (scenario === 'expired') {
+          vi.spyOn(Date, 'now').mockReturnValue(Date.now() + OAUTH_STATE_TTL_MS + 1)
+        }
+
+        const callback = request(app).get('/auth/callback').query({ code: TEST_CODE })
+
+        if (scenario !== 'missing_cookie') {
+          callback.set('Cookie', cookie)
+        }
+
+        if (scenario !== 'missing_state') {
+          callback.query({ state: scenario === 'malformed' ? [state, state] : state })
+        }
+
+        const response = await callback
+
+        expect(response.status).toBe(400)
+        expect(response.body).toEqual({ error: 'invalid_oauth_state' })
+        expect(axios.post).not.toHaveBeenCalled()
+        const cookies = response.headers['set-cookie'] as unknown as string[]
+
+        expect(cookies.some((cookie) => cookie.startsWith(`${COOKIE_NAME}=`))).toBe(false)
+      }
+    )
 
     it('consumes a valid attempt before token exchange, even when the provider fails', async () => {
       const attempt = await beginLogin(app)
+
       vi.mocked(axios.post).mockRejectedValueOnce(new Error('Provider failure'))
-      const callback = () => request(app).get('/auth/callback')
-        .set('Cookie', attempt.cookie).query({ state: attempt.state, code: TEST_CODE })
+      const callback = () =>
+        request(app)
+          .get('/auth/callback')
+          .set('Cookie', attempt.cookie)
+          .query({ state: attempt.state, code: TEST_CODE })
+
       expect((await callback()).status).toBe(500)
       const replay = await callback()
+
       expect(replay.body).toEqual({ error: 'invalid_oauth_state' })
       expect(axios.post).toHaveBeenCalledTimes(1)
     })
 
     it('rejects replay after a successful callback even if the old cookie is resent', async () => {
       const attempt = await beginLogin(app)
+
       vi.mocked(axios.post).mockResolvedValueOnce({ data: createMockSpotifyTokenResponse() })
-      const callback = () => request(app).get('/auth/callback')
-        .set('Cookie', attempt.cookie).query({ state: attempt.state, code: TEST_CODE })
+      const callback = () =>
+        request(app)
+          .get('/auth/callback')
+          .set('Cookie', attempt.cookie)
+          .query({ state: attempt.state, code: TEST_CODE })
+
       expect((await callback()).status).toBe(302)
       expect((await callback()).body).toEqual({ error: 'invalid_oauth_state' })
       expect(axios.post).toHaveBeenCalledTimes(1)
@@ -134,28 +168,40 @@ describe('Auth Routes', () => {
 
     it('accepts only one of two concurrent callbacks for the same attempt', async () => {
       const attempt = await beginLogin(app)
+
       vi.mocked(axios.post).mockResolvedValue({ data: createMockSpotifyTokenResponse() })
-      const callback = () => request(app).get('/auth/callback')
-        .set('Cookie', attempt.cookie).query({ state: attempt.state, code: TEST_CODE })
+      const callback = () =>
+        request(app)
+          .get('/auth/callback')
+          .set('Cookie', attempt.cookie)
+          .query({ state: attempt.state, code: TEST_CODE })
       const responses = await Promise.all([callback(), callback()])
-      expect(responses.map(response => response.status).sort()).toEqual([302, 400])
+
+      expect(responses.map((response) => response.status).sort()).toEqual([302, 400])
       expect(axios.post).toHaveBeenCalledTimes(1)
     })
 
     it('handles denied authorization and consumes the attempt without issuing a session', async () => {
       const attempt = await beginLogin(app)
-      const response = await request(app).get('/auth/callback')
-        .set('Cookie', attempt.cookie).query({ state: attempt.state, error: 'access_denied' })
+      const response = await request(app)
+        .get('/auth/callback')
+        .set('Cookie', attempt.cookie)
+        .query({ state: attempt.state, error: 'access_denied' })
+
       expect(response.status).toBe(400)
       expect(response.body).toEqual({ error: 'authorization_denied' })
       expect(axios.post).not.toHaveBeenCalled()
-      const replay = await request(app).get('/auth/callback')
-        .set('Cookie', attempt.cookie).query({ state: attempt.state, code: TEST_CODE })
+      const replay = await request(app)
+        .get('/auth/callback')
+        .set('Cookie', attempt.cookie)
+        .query({ state: attempt.state, code: TEST_CODE })
+
       expect(replay.body).toEqual({ error: 'invalid_oauth_state' })
     })
     it('should return 400 error when code is missing', async () => {
       const attempt = await beginLogin(app)
-      const response = await request(app).get('/auth/callback')
+      const response = await request(app)
+        .get('/auth/callback')
         .set('Cookie', attempt.cookie)
         .query({ state: attempt.state })
 
@@ -178,11 +224,12 @@ describe('Auth Routes', () => {
       expect(response.status).toBe(302)
       expect(response.headers.location).toBe(FRONTEND_URL)
       expect(response.headers['set-cookie']).toBeDefined()
-      
-      const cookieHeader = Array.isArray(response.headers['set-cookie']) 
-        ? response.headers['set-cookie'] 
+
+      const cookieHeader = Array.isArray(response.headers['set-cookie'])
+        ? response.headers['set-cookie']
         : [response.headers['set-cookie'] as string]
-      expect(cookieHeader.some(cookie => cookie.startsWith(`${COOKIE_NAME}=`))).toBe(true)
+
+      expect(cookieHeader.some((cookie) => cookie.startsWith(`${COOKIE_NAME}=`))).toBe(true)
       expect(cookieHeader[0]).toContain('HttpOnly')
     })
 
@@ -229,11 +276,12 @@ describe('Auth Routes', () => {
         ok: true,
         message: 'Logged out successfully'
       })
-      
-      const cookieHeader = Array.isArray(response.headers['set-cookie']) 
-        ? response.headers['set-cookie'] 
+
+      const cookieHeader = Array.isArray(response.headers['set-cookie'])
+        ? response.headers['set-cookie']
         : [response.headers['set-cookie'] as string]
-      expect(cookieHeader.some(cookie => cookie.startsWith(`${COOKIE_NAME}=`))).toBe(true)
+
+      expect(cookieHeader.some((cookie) => cookie.startsWith(`${COOKIE_NAME}=`))).toBe(true)
       expect(cookieHeader[0]).toContain('HttpOnly')
     })
 
@@ -259,7 +307,7 @@ describe('Auth Routes', () => {
         .set('Cookie', [`${COOKIE_NAME}=invalid_token`])
 
       expect(response.status).toBe(401)
-      expect(response.body).toEqual({ error: 'refresh_failed' })
+      expect(response.body).toEqual({ error: 'unauthorized' })
     })
 
     it('should return 401 when JWT token is malformed', async () => {
@@ -268,7 +316,7 @@ describe('Auth Routes', () => {
         .set('Cookie', [`${COOKIE_NAME}=not.a.valid.jwt`])
 
       expect(response.status).toBe(401)
-      expect(response.body).toEqual({ error: 'refresh_failed' })
+      expect(response.body).toEqual({ error: 'unauthorized' })
     })
   })
 })

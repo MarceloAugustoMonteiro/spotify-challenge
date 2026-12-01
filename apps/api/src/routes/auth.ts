@@ -2,9 +2,12 @@ import { Router } from 'express'
 import { authService } from '../services/AuthService'
 import { oauthStateService, OAUTH_STATE_TTL_MS } from '../services/OAuthStateService'
 import { logError } from '../utils/logError'
+import { env } from '../config/env'
+import { HttpError, errorHandler } from '../http/errors'
+import jwt from 'jsonwebtoken'
 
-const COOKIE_NAME = process.env.COOKIE_NAME ?? 'sp_session'
-const CORS_ORIGIN = process.env.CORS_ORIGIN ?? 'http://127.0.0.1:3000'
+const COOKIE_NAME = env.COOKIE_NAME
+const CORS_ORIGIN = env.CORS_ORIGIN
 const STATE_COOKIE_NAME = `${COOKIE_NAME}_oauth_state`
 
 const stateCookieOptions = {
@@ -19,6 +22,7 @@ export const authRouter = Router()
 authRouter.get('/login', (_req, res) => {
   try {
     const state = oauthStateService.create()
+
     res.cookie(STATE_COOKIE_NAME, state, { ...stateCookieOptions, maxAge: OAUTH_STATE_TTL_MS })
     res.redirect(authService.generateAuthorizationUrl(state))
   } catch (error) {
@@ -27,8 +31,9 @@ authRouter.get('/login', (_req, res) => {
   }
 })
 
-authRouter.get('/callback', async (req, res) => {
+authRouter.get('/callback', async (req, res, next) => {
   res.clearCookie(STATE_COOKIE_NAME, stateCookieOptions)
+
   if (!oauthStateService.consume(req.query.state, req.cookies?.[STATE_COOKIE_NAME])) {
     return res.status(400).json({ error: 'invalid_oauth_state' })
   }
@@ -41,6 +46,7 @@ authRouter.get('/callback', async (req, res) => {
 
   try {
     const code = req.query.code
+
     if (typeof code !== 'string' || !code) {
       return res.status(400).json({ error: 'missing_code' })
     }
@@ -59,20 +65,20 @@ authRouter.get('/callback', async (req, res) => {
 
     res.redirect(CORS_ORIGIN)
   } catch (error) {
-    logError('auth.callback', 'authentication_failed', error)
-    res.status(500).json({ error: 'authentication_failed' })
+    next(error)
   }
 })
 
-authRouter.post('/refresh', async (req, res) => {
+authRouter.post('/refresh', async (req, res, next) => {
   try {
     const cookie = req.cookies?.[COOKIE_NAME]
+
     if (!cookie) {
       return res.status(401).json({ error: 'no_session' })
     }
 
     const decoded = authService.verifyJWTToken(cookie)
-    
+
     const newTokens = await authService.refreshAccessToken(decoded.refresh_token)
 
     const newJwtToken = authService.createJWTToken({
@@ -90,8 +96,7 @@ authRouter.post('/refresh', async (req, res) => {
 
     res.json({ ok: true })
   } catch (error) {
-    logError('auth.refresh', 'refresh_failed', error)
-    res.status(401).json({ error: 'refresh_failed' })
+    next(error instanceof jwt.JsonWebTokenError ? new HttpError(401, 'unauthorized') : error)
   }
 })
 
@@ -104,3 +109,5 @@ authRouter.post('/logout', (_req, res) => {
   })
   res.json({ ok: true, message: 'Logged out successfully' })
 })
+
+authRouter.use(errorHandler)

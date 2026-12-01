@@ -11,16 +11,27 @@ body {
   max-width: 100vw;
   overflow-x: hidden;
   background-color: #090707;
-  color: #FFFFFF;
+  color: #ffffff;
 }
 
 body {
-  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+  font-family:
+    'DM Sans',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    'Roboto',
+    sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-h1, h2, h3, h4, h5, h6 {
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
   font-family: 'Rubik', sans-serif;
   font-weight: 700;
 }
@@ -38,4 +49,3 @@ a {
   color: inherit;
   text-decoration: none;
 }
-
