@@ -1,79 +1,25 @@
 'use client'
 import AuthFeedback from '../../components/AuthFeedback'
-import React, { useEffect, useState, useCallback } from 'react'
+import React from 'react'
 import { useRouter } from 'next/navigation'
 import { useRequireAuth } from '../../hooks/useRequireAuth'
+import { useTopArtists } from '../../hooks/useSpotify'
+import QueryFeedback from '../../components/QueryFeedback'
 import styles from './page.module.css'
-
-const API = process.env.NEXT_PUBLIC_API_BASE_URL!
-
-interface SpotifyImage {
-  url: string
-  height: number
-  width: number
-}
-
-interface SpotifyArtist {
-  id: string
-  name: string
-  images?: SpotifyImage[]
-}
 
 export default function TopArtists() {
   const router = useRouter()
   const {
     isAuthenticated,
+    identity,
     loading: authLoading,
     error: authError,
     status,
     retry,
     retryAfter
   } = useRequireAuth()
-  const [items, setItems] = useState<SpotifyArtist[]>([])
-  const [offset, setOffset] = useState(0)
-  const [hasMore, setHasMore] = useState(true)
-  const [loading, setLoading] = useState(false)
-  const limit = 20
-
-  const load = useCallback(async () => {
-    if (loading || !hasMore) {
-      return
-    }
-
-    setLoading(true)
-
-    try {
-      const res = await fetch(`${API}/api/top-artists?limit=${limit}&offset=${offset}`, {
-        credentials: 'include'
-      })
-
-      if (res.ok) {
-        const data = await res.json()
-
-        if (data.items && data.items.length > 0) {
-          setItems((p) => {
-            const existingIds = new Set(p.map((artist) => artist.id))
-            const newItems = data.items.filter((item: SpotifyArtist) => !existingIds.has(item.id))
-
-            return [...p, ...newItems]
-          })
-          setOffset((p) => p + data.items.length)
-        }
-
-        if (!data.next || data.items.length === 0) {
-          setHasMore(false)
-        }
-      }
-    } finally {
-      setLoading(false)
-    }
-  }, [offset, loading, hasMore])
-
-  useEffect(() => {
-    if (offset === 0) {
-      load()
-    }
-  }, [])
+  const query = useTopArtists(identity, isAuthenticated)
+  const { items, hasNextPage: hasMore, isFetching: loading, loadMore: load } = query
 
   if (authError) {
     return (
@@ -105,6 +51,14 @@ export default function TopArtists() {
         <p className={styles.subtitle}>Aqui você encontra seus artistas preferidos</p>
       </header>
 
+      {query.error && (
+        <QueryFeedback
+          error={query.error}
+          retry={query.retry}
+          fetching={loading}
+        />
+      )}
+      {query.isPending && !query.error && <p role="status">Carregando artistas...</p>}
       <div className={styles.artistsList}>
         {items.map((artist) => (
           <div
@@ -124,7 +78,7 @@ export default function TopArtists() {
         ))}
       </div>
 
-      {items.length === 0 && !loading && (
+      {items.length === 0 && !loading && !query.error && !query.isPending && (
         <p className={styles.emptyState}>
           Nenhum artista encontrado. Ouça mais músicas no Spotify para ver seus artistas favoritos
           aqui!

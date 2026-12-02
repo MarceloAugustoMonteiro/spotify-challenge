@@ -8,7 +8,7 @@ describe('canonical local frontend origin', () => {
     vi.stubEnv('NEXT_PUBLIC_API_BASE_URL', 'http://127.0.0.1:3001')
     vi.stubEnv('CORS_ORIGIN', 'http://127.0.0.1:3000')
 
-    expect(await nextConfig.redirects()).toEqual([
+    expect(await nextConfig.redirects!()).toEqual([
       {
         source: '/:path*',
         has: [{ type: 'host', value: 'localhost(?::[0-9]+)?' }],
@@ -22,7 +22,7 @@ describe('canonical local frontend origin', () => {
     vi.stubEnv('NEXT_PUBLIC_API_BASE_URL', 'http://127.0.0.1:4001')
     vi.stubEnv('CORS_ORIGIN', 'http://127.0.0.1:4000')
 
-    expect((await nextConfig.redirects())[0].destination).toBe('http://127.0.0.1:4000/:path*')
+    expect((await nextConfig.redirects!())[0].destination).toBe('http://127.0.0.1:4000/:path*')
   })
 
   it.each(['https://api.example.com', 'https://127.0.0.1:3001', '', 'invalid-url'])(
@@ -31,7 +31,7 @@ describe('canonical local frontend origin', () => {
       vi.stubEnv('NEXT_PUBLIC_API_BASE_URL', apiUrl)
       vi.stubEnv('CORS_ORIGIN', 'https://web.example.com')
 
-      expect(await nextConfig.redirects()).toEqual([])
+      expect(await nextConfig.redirects!()).toEqual([])
     }
   )
 })

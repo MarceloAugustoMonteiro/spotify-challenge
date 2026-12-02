@@ -1,0 +1,62 @@
+const API = process.env.NEXT_PUBLIC_API_BASE_URL!
+
+export class AuthError extends Error {
+  constructor(
+    public status: number,
+    public retryAt: number,
+    message: string
+  ) {
+    super(message)
+  }
+}
+
+export async function read<T>(
+  path: string,
+  signal: AbortSignal = new AbortController().signal
+): Promise<T> {
+  const controller = new AbortController()
+  const abort = () => controller.abort()
+
+  signal.addEventListener('abort', abort, { once: true })
+
+  if (signal.aborted) {
+    controller.abort()
+  }
+
+  const timer = setTimeout(abort, 12_000)
+
+  try {
+    const response = await fetch(`${API}${path}`, {
+      credentials: 'include',
+      cache: 'no-store',
+      signal: controller.signal
+    })
+
+    if (response.ok) {
+      return await response.json()
+    }
+
+    const body = await response.json().catch(() => ({}))
+    const raw = response.headers?.get('Retry-After')
+    const until = raw && /^\d+$/.test(raw) ? Date.now() + Number(raw) * 1000 : Date.parse(raw ?? '')
+    const message =
+      response.status === 403
+        ? body.error === 'spotify_owner_premium_required'
+          ? 'O acesso ao Spotify está indisponível porque o responsável por este aplicativo não possui uma assinatura Spotify Premium ativa. A assinatura precisa estar ativa na conta do responsável; o Premium dos visitantes não libera o acesso. Se a assinatura foi ativada recentemente, a liberação pode levar algumas horas.'
+          : 'O Spotify não autorizou o acesso deste aplicativo à sua conta. Verifique as permissões e os usuários autorizados do aplicativo.'
+        : response.status === 429
+          ? 'O limite de consultas ao Spotify foi atingido. Aguarde antes de tentar novamente.'
+          : path === '/auth/session' || path === '/api/me'
+            ? 'Não foi possível verificar sua sessão agora. Verifique sua conexão e tente novamente.'
+            : 'Não foi possível carregar os dados. Verifique sua conexão e tente novamente.'
+
+    throw new AuthError(
+      response.status,
+      response.status === 429 ? (Number.isFinite(until) ? until : Date.now() + 30_000) : 0,
+      message
+    )
+  } finally {
+    clearTimeout(timer)
+    signal.removeEventListener('abort', abort)
+  }
+}
