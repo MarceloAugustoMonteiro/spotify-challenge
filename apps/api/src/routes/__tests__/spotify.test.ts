@@ -1,3 +1,4 @@
+import { sessionService } from '../../session/SessionService'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import express from 'express'
 import request from 'supertest'
@@ -76,16 +77,12 @@ const createTestApp = () => {
   return app
 }
 
-const createValidToken = () => {
-  return jwt.sign(
-    {
-      access_token: MOCK_ACCESS_TOKEN,
-      refresh_token: MOCK_REFRESH_TOKEN
-    },
-    JWT_SECRET,
-    { expiresIn: '1h' }
-  )
-}
+const createValidToken = () =>
+  sessionService.create({
+    access_token: MOCK_ACCESS_TOKEN,
+    refresh_token: MOCK_REFRESH_TOKEN,
+    expires_in: 3600
+  })
 
 const createExpiredToken = () => {
   return jwt.sign(
@@ -118,7 +115,7 @@ describe('Spotify API Routes', () => {
       ],
       [{ error: { message: 'User not registered in the app' } }, 'spotify_forbidden']
     ])('should distinguish Spotify access restrictions: %j', async (data, expectedError) => {
-      vi.mocked(axios.isAxiosError).mockReturnValueOnce(true)
+      vi.mocked(axios.isAxiosError).mockReturnValue(true)
       vi.mocked(axios.get).mockRejectedValueOnce({ response: { status: 403, data } })
 
       const response = await request(app)
@@ -262,7 +259,7 @@ describe('Spotify API Routes', () => {
     })
 
     it('should handle invalid artist ID', async () => {
-      vi.mocked(axios.isAxiosError).mockReturnValueOnce(true)
+      vi.mocked(axios.isAxiosError).mockReturnValue(true)
       vi.mocked(axios.get).mockRejectedValueOnce({
         response: { status: 404, data: { error: 'not found' } }
       })

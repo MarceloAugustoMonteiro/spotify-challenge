@@ -298,7 +298,7 @@ describe('Auth Routes', () => {
       const response = await request(app).post('/auth/refresh')
 
       expect(response.status).toBe(401)
-      expect(response.body).toEqual({ error: 'no_session' })
+      expect(response.body).toEqual({ error: 'unauthorized' })
     })
 
     it('should return 401 when JWT token is invalid', async () => {

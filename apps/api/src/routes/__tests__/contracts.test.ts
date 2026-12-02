@@ -1,12 +1,12 @@
+import { sessionService } from '../../session/SessionService'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import request from 'supertest'
-import jwt from 'jsonwebtoken'
 import axios, { AxiosError, AxiosHeaders } from 'axios'
 import { createApp } from '../../app'
 import { env } from '../../config/env'
 
 const cookie = () =>
-  `${env.COOKIE_NAME}=${jwt.sign({ access_token: 'access', refresh_token: 'refresh' }, env.JWT_SECRET, { expiresIn: '1h' })}`
+  `${env.COOKIE_NAME}=${sessionService.create({ access_token: 'access', refresh_token: 'refresh', expires_in: 3600 })}`
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -114,7 +114,13 @@ describe('Spotify failure contract', () => {
 
       expect(response.status).toBe(expectedStatus)
       expect(response.body).toEqual({ error: expectedCode })
-      expect(response.headers['set-cookie']).toBeUndefined()
+
+      if (status === 401) {
+        expect(response.headers['set-cookie']).toBeDefined()
+      } else {
+        expect(response.headers['set-cookie']).toBeUndefined()
+      }
+
       expect(get).toHaveBeenCalledTimes(1)
       expect(get).toHaveBeenCalledWith(
         expect.any(String),
