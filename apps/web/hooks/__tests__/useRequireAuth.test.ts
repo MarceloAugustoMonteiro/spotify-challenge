@@ -25,6 +25,7 @@ describe('useRequireAuth', () => {
 
   it('should return loading true while checking authentication', () => {
     mockUseAuth.mockReturnValue({
+      identity: undefined,
       profile: undefined,
       logout: vi.fn(),
       status: 'unauthenticated',
@@ -44,6 +45,7 @@ describe('useRequireAuth', () => {
 
   it('should return isAuthenticated true when user is authenticated', () => {
     mockUseAuth.mockReturnValue({
+      identity: undefined,
       profile: undefined,
       logout: vi.fn(),
       status: 'unauthenticated',
@@ -63,6 +65,7 @@ describe('useRequireAuth', () => {
 
   it('should redirect to home when user is not authenticated', async () => {
     mockUseAuth.mockReturnValue({
+      identity: undefined,
       profile: undefined,
       logout: vi.fn(),
       status: 'unauthenticated',
@@ -82,6 +85,7 @@ describe('useRequireAuth', () => {
 
   it('should not redirect while loading', () => {
     mockUseAuth.mockReturnValue({
+      identity: undefined,
       profile: undefined,
       logout: vi.fn(),
       status: 'unauthenticated',
@@ -99,6 +103,7 @@ describe('useRequireAuth', () => {
 
   it('should handle authentication state changes', async () => {
     mockUseAuth.mockReturnValue({
+      identity: undefined,
       profile: undefined,
       logout: vi.fn(),
       status: 'unauthenticated',
@@ -114,6 +119,7 @@ describe('useRequireAuth', () => {
     expect(mockPush).not.toHaveBeenCalled()
 
     mockUseAuth.mockReturnValue({
+      identity: undefined,
       profile: undefined,
       logout: vi.fn(),
       status: 'unauthenticated',
@@ -133,6 +139,7 @@ describe('useRequireAuth', () => {
 
   it('should only redirect once when not authenticated', async () => {
     mockUseAuth.mockReturnValue({
+      identity: undefined,
       profile: undefined,
       logout: vi.fn(),
       status: 'unauthenticated',
@@ -157,6 +164,7 @@ describe('useRequireAuth', () => {
 
   it('should not redirect when transitioning from loading to authenticated', async () => {
     mockUseAuth.mockReturnValue({
+      identity: undefined,
       profile: undefined,
       logout: vi.fn(),
       status: 'unauthenticated',
@@ -172,6 +180,7 @@ describe('useRequireAuth', () => {
     expect(mockPush).not.toHaveBeenCalled()
 
     mockUseAuth.mockReturnValue({
+      identity: undefined,
       profile: undefined,
       logout: vi.fn(),
       status: 'unauthenticated',
@@ -191,6 +200,7 @@ describe('useRequireAuth', () => {
 
   it('should redirect immediately if already not authenticated and not loading', async () => {
     mockUseAuth.mockReturnValue({
+      identity: undefined,
       profile: undefined,
       logout: vi.fn(),
       status: 'unauthenticated',
@@ -211,6 +221,7 @@ describe('useRequireAuth', () => {
 
   it('should handle rapid state changes correctly', async () => {
     mockUseAuth.mockReturnValue({
+      identity: undefined,
       profile: undefined,
       logout: vi.fn(),
       status: 'unauthenticated',
@@ -224,6 +235,7 @@ describe('useRequireAuth', () => {
     const { rerender } = renderHook(() => useRequireAuth())
 
     mockUseAuth.mockReturnValue({
+      identity: undefined,
       profile: undefined,
       logout: vi.fn(),
       status: 'unauthenticated',
@@ -236,6 +248,7 @@ describe('useRequireAuth', () => {
     rerender()
 
     mockUseAuth.mockReturnValue({
+      identity: undefined,
       profile: undefined,
       logout: vi.fn(),
       status: 'unauthenticated',
@@ -258,6 +271,7 @@ it('does not redirect on temporary session verification failure', () => {
 
   vi.mocked(useRouter).mockReturnValue({ push } as any)
   vi.mocked(useAuth).mockReturnValue({
+    identity: undefined,
     profile: undefined,
     logout: vi.fn(),
     isAuthenticated: false,

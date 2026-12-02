@@ -108,3 +108,29 @@ it('does not bypass Retry-After when another consumer mounts', async () => {
   await waitFor(() => expect(second.result.current.error).toBeTruthy())
   expect(fetch).toHaveBeenCalledTimes(1)
 })
+
+it('reuses the shared profile after navigating beyond the former 30-second freshness window', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const wrapper = createWrapper(client)
+
+  vi.mocked(fetch).mockImplementation(async (input) =>
+    String(input).endsWith('/auth/session')
+      ? json({ authenticated: true, identity: 'one' })
+      : json({ id: 'one', display_name: 'One' })
+  )
+  const first = renderHook(() => useAuth(), { wrapper })
+
+  await waitFor(() => expect(first.result.current.profile?.id).toBe('one'))
+  first.unmount()
+  const now = Date.now()
+
+  vi.spyOn(Date, 'now').mockReturnValue(now + 35_000)
+  const second = renderHook(() => useAuth(), { wrapper })
+
+  await waitFor(() => expect(second.result.current.isAuthenticated).toBe(true))
+  expect(
+    vi.mocked(fetch).mock.calls.filter(([url]) => String(url).endsWith('/api/me'))
+  ).toHaveLength(1)
+  client.clear()
+  vi.restoreAllMocks()
+})
