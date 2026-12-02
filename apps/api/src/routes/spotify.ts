@@ -1,8 +1,11 @@
-import { Router } from 'express'
+import { Router, type ErrorRequestHandler } from 'express'
 import { z } from 'zod'
 import { spotifyService } from '../services/SpotifyService'
 import { requireAuth } from '../middleware/requireAuth'
-import { errorHandler } from '../http/errors'
+import { sessionService } from '../session/SessionService'
+import { clearSessionCookie } from '../session/cookie'
+import { env } from '../config/env'
+import { errorHandler, classifyError } from '../http/errors'
 
 const integerQuery = (max: number, fallback: number) =>
   z
@@ -102,4 +105,14 @@ spotifyRouter.post('/playlists', async (req, res) => {
   )
 })
 
+const invalidateSession: ErrorRequestHandler = (error, req, res, next) => {
+  if (classifyError(error).status === 401) {
+    sessionService.revoke(req.cookies?.[env.COOKIE_NAME])
+    clearSessionCookie(res)
+  }
+
+  next(error)
+}
+
+spotifyRouter.use(invalidateSession)
 spotifyRouter.use(errorHandler)

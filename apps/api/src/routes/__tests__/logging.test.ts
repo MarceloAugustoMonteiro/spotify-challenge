@@ -1,9 +1,9 @@
+import { sessionService } from '../../session/SessionService'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import express from 'express'
 import cookieParser from 'cookie-parser'
 import request from 'supertest'
 import axios, { AxiosError, AxiosHeaders } from 'axios'
-import jwt from 'jsonwebtoken'
 import { authRouter } from '../auth'
 import { spotifyRouter } from '../spotify'
 
@@ -47,11 +47,11 @@ describe('credential protection in route error logs', () => {
 
     vi.spyOn(axios, 'get').mockRejectedValue(error)
     vi.spyOn(axios, 'post').mockRejectedValue(error)
-    const token = jwt.sign(
-      { access_token: 'secret-access', refresh_token: 'secret-refresh' },
-      process.env.JWT_SECRET!,
-      { expiresIn: '1h' }
-    )
+    const token = sessionService.create({
+      access_token: 'secret-access',
+      refresh_token: 'secret-refresh',
+      expires_in: 3600
+    })
     const cookie = `${process.env.COOKIE_NAME}=${token}`
 
     if (endpoint === '/auth/callback') {

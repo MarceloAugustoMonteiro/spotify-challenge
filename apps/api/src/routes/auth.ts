@@ -3,8 +3,9 @@ import { authService } from '../services/AuthService'
 import { oauthStateService, OAUTH_STATE_TTL_MS } from '../services/OAuthStateService'
 import { logError } from '../utils/logError'
 import { env } from '../config/env'
-import { HttpError, errorHandler } from '../http/errors'
-import jwt from 'jsonwebtoken'
+import { classifyError, errorHandler } from '../http/errors'
+import { sessionService } from '../session/SessionService'
+import { sessionCookieOptions, clearSessionCookie, SESSION_TTL_MS } from '../session/cookie'
 
 const COOKIE_NAME = env.COOKIE_NAME
 const CORS_ORIGIN = env.CORS_ORIGIN
@@ -53,15 +54,9 @@ authRouter.get('/callback', async (req, res, next) => {
 
     const spotifyTokens = await authService.exchangeCodeForToken(code)
 
-    const jwtToken = authService.createJWTToken(spotifyTokens)
+    const cookie = sessionService.create(spotifyTokens)
 
-    res.cookie(COOKIE_NAME, jwtToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-      path: '/',
-      maxAge: spotifyTokens.expires_in * 1000
-    })
+    res.cookie(COOKIE_NAME, cookie, { ...sessionCookieOptions(), maxAge: SESSION_TTL_MS })
 
     res.redirect(CORS_ORIGIN)
   } catch (error) {
@@ -69,44 +64,33 @@ authRouter.get('/callback', async (req, res, next) => {
   }
 })
 
+authRouter.get('/session', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store')
+  const session = sessionService.inspect(req.cookies?.[COOKIE_NAME])
+
+  if (!session.authenticated && req.cookies?.[COOKIE_NAME]) {
+    clearSessionCookie(res)
+  }
+
+  res.json(session)
+})
+
 authRouter.post('/refresh', async (req, res, next) => {
   try {
-    const cookie = req.cookies?.[COOKIE_NAME]
-
-    if (!cookie) {
-      return res.status(401).json({ error: 'no_session' })
-    }
-
-    const decoded = authService.verifyJWTToken(cookie)
-
-    const newTokens = await authService.refreshAccessToken(decoded.refresh_token)
-
-    const newJwtToken = authService.createJWTToken({
-      ...newTokens,
-      refresh_token: decoded.refresh_token
-    })
-
-    res.cookie(COOKIE_NAME, newJwtToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-      path: '/',
-      maxAge: newTokens.expires_in * 1000
-    })
-
+    await sessionService.accessToken(req.cookies?.[COOKIE_NAME], true)
     res.json({ ok: true })
   } catch (error) {
-    next(error instanceof jwt.JsonWebTokenError ? new HttpError(401, 'unauthorized') : error)
+    if (classifyError(error).status === 401) {
+      clearSessionCookie(res)
+    }
+
+    next(error)
   }
 })
 
-authRouter.post('/logout', (_req, res) => {
-  res.clearCookie(COOKIE_NAME, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    path: '/'
-  })
+authRouter.post('/logout', (req, res) => {
+  sessionService.revoke(req.cookies?.[COOKIE_NAME])
+  clearSessionCookie(res)
   res.json({ ok: true, message: 'Logged out successfully' })
 })
 

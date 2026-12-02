@@ -1,6 +1,7 @@
 import React from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
+import { render } from '../../test-utils'
 import Home from '../page'
 
 describe('Login error feedback', () => {
@@ -62,6 +63,7 @@ it('respects Retry-After on a rate limit response', async () => {
   vi.mocked(fetch).mockResolvedValueOnce({
     ok: false,
     status: 429,
+    json: async () => ({ error: 'spotify_rate_limited' }),
     headers: new Headers({ 'Retry-After': '60' })
   } as Response)
   render(<Home />)
@@ -76,12 +78,21 @@ it('can recover session verification without navigating to login', async () => {
   vi.mocked(fetch).mockReset()
   vi.mocked(fetch)
     .mockResolvedValueOnce({ ok: false, status: 504 } as Response)
-    .mockResolvedValueOnce({ ok: true, status: 200 } as Response)
+    .mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({ authenticated: true })
+    } as Response)
+    .mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({ id: 'user', display_name: 'User' })
+    } as Response)
   render(<Home />)
   await userEvent.click(await screen.findByRole('button', { name: 'Tentar novamente' }))
   const { waitFor } = await import('@testing-library/react')
 
   await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
   expect(screen.queryByRole('button', { name: 'Entrar' })).not.toBeInTheDocument()
-  expect(fetch).toHaveBeenCalledTimes(2)
+  expect(fetch).toHaveBeenCalledTimes(3)
 })

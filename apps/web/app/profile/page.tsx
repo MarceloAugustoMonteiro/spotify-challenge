@@ -1,24 +1,11 @@
 'use client'
 import AuthFeedback from '../../components/AuthFeedback'
-import React, { useEffect, useState } from 'react'
+import React, { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useRequireAuth } from '../../hooks/useRequireAuth'
 import { useModal } from '../../hooks/useModal'
 import Modal from '../../components/Modal'
 import styles from './page.module.css'
-
-const API = process.env.NEXT_PUBLIC_API_BASE_URL!
-
-interface UserProfile {
-  id: string
-  display_name: string
-  email: string
-  images?: { url: string }[]
-  followers?: { total: number }
-  country?: string
-  product?: string
-  external_urls?: { spotify: string }
-}
 
 export default function ProfilePage() {
   const router = useRouter()
@@ -28,41 +15,12 @@ export default function ProfilePage() {
     error: authError,
     status,
     retry,
-    retryAfter
+    retryAfter,
+    profile,
+    logout
   } = useRequireAuth()
-  const { modalState, showSuccess, showError, closeModal } = useModal()
-  const [profile, setProfile] = useState<UserProfile | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const { modalState, showError, closeModal } = useModal()
   const [isLoggingOut, setIsLoggingOut] = useState(false)
-
-  useEffect(() => {
-    if (!isAuthenticated || authLoading) {
-      return
-    }
-
-    async function loadProfile() {
-      try {
-        const res = await fetch(`${API}/api/me`, { credentials: 'include' })
-
-        if (res.ok) {
-          const data = await res.json()
-
-          setProfile(data)
-        } else {
-          if (res.status !== 401) {
-            setError('Erro ao carregar perfil')
-          }
-        }
-      } catch (err) {
-        setError('Erro ao carregar perfil')
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    loadProfile()
-  }, [isAuthenticated, authLoading])
 
   const handleLogout = async () => {
     if (isLoggingOut) {
@@ -72,22 +30,8 @@ export default function ProfilePage() {
     setIsLoggingOut(true)
 
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://127.0.0.1:3001'
-      const response = await fetch(`${apiUrl}/auth/logout`, {
-        method: 'POST',
-        credentials: 'include'
-      })
-
-      if (response.ok) {
-        showSuccess('Logout realizado', 'Você foi desconectado com sucesso!')
-
-        setTimeout(() => {
-          window.location.href = '/'
-        }, 2000)
-      } else {
-        showError('Erro', 'Não foi possível realizar o logout. Tente novamente.')
-        setIsLoggingOut(false)
-      }
+      await logout()
+      router.replace('/')
     } catch (error) {
       console.error('Logout error:', error)
       showError('Erro', 'Ocorreu um erro ao tentar deslogar. Tente novamente.')
@@ -106,7 +50,7 @@ export default function ProfilePage() {
     )
   }
 
-  if (authLoading || loading) {
+  if (authLoading) {
     return (
       <div className={styles.loadingContainer}>
         <p>Carregando...</p>
@@ -118,10 +62,10 @@ export default function ProfilePage() {
     return null
   }
 
-  if (error || !profile) {
+  if (!profile) {
     return (
       <div className={styles.errorContainer}>
-        <p className={styles.errorMessage}>{error || 'Erro ao carregar perfil'}</p>
+        <p className={styles.errorMessage}>Erro ao carregar perfil</p>
         <button
           onClick={() => router.push('/')}
           className={styles.errorLink}
@@ -137,7 +81,7 @@ export default function ProfilePage() {
       {profile.images?.[0] && (
         <img
           src={profile.images[0].url}
-          alt={profile.display_name}
+          alt={profile.display_name ?? 'Perfil'}
           width={128}
           height={128}
           className={styles.profileImage}

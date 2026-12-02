@@ -1,169 +1,110 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { renderHook, waitFor } from '@testing-library/react'
-import { useAuth } from '../useAuth'
+import React from 'react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, renderHook, waitFor } from '@testing-library/react'
+import { QueryClient } from '@tanstack/react-query'
+import { useAuth, SESSION_KEY } from '../useAuth'
+import { createWrapper } from '../../test-utils'
 
-const API_BASE_URL = 'http://127.0.0.1:3001'
-const API_ME_ENDPOINT = `${API_BASE_URL}/api/me`
+const json = (data: unknown, status = 200) =>
+  ({ ok: status < 400, status, json: async () => data }) as Response
 
-const createMockUserResponse = (overrides = {}) => ({
-  id: 'user123',
-  display_name: 'Test User',
-  email: 'test@example.com',
-  ...overrides
+beforeEach(() => {
+  vi.mocked(fetch).mockReset()
 })
 
-const createMockSuccessResponse = (data = createMockUserResponse()): Response =>
-  ({
-    ok: true,
-    status: 200,
-    json: async () => data
-  }) as Response
+describe('shared authentication', () => {
+  it('discovers an anonymous session without fetching a protected profile', async () => {
+    vi.mocked(fetch).mockResolvedValue(json({ authenticated: false }))
+    const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() })
 
-const createMockErrorResponse = (status: number): Response =>
-  ({
-    ok: false,
-    status,
-    json: async () => ({ error: 'unauthorized' })
-  }) as Response
-
-describe('useAuth', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-    global.fetch = vi.fn()
-  })
-
-  it('should initialize with loading true', () => {
-    const mockFetch = vi.mocked(global.fetch)
-
-    mockFetch.mockImplementation(() => new Promise(() => {}))
-
-    const { result } = renderHook(() => useAuth())
-
-    expect(result.current.loading).toBe(true)
-    expect(result.current.isAuthenticated).toBe(false)
-  })
-
-  it('should set isAuthenticated to true when /api/me returns 200', async () => {
-    const mockFetch = vi.mocked(global.fetch)
-
-    mockFetch.mockResolvedValueOnce(createMockSuccessResponse())
-
-    const { result } = renderHook(() => useAuth())
-
-    await waitFor(() => {
-      expect(result.current.loading).toBe(false)
-    })
-
-    expect(result.current.isAuthenticated).toBe(true)
-    expect(mockFetch).toHaveBeenCalledWith(
-      API_ME_ENDPOINT,
-      expect.objectContaining({
-        credentials: 'include',
-        cache: 'no-store'
-      })
+    await waitFor(() => expect(result.current.status).toBe('unauthenticated'))
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(fetch).toHaveBeenCalledWith(
+      'http://127.0.0.1:3001/auth/session',
+      expect.objectContaining({ credentials: 'include' })
     )
   })
-
-  it('should set isAuthenticated to false when /api/me returns 401', async () => {
-    const mockFetch = vi.mocked(global.fetch)
-
-    mockFetch.mockResolvedValueOnce(createMockErrorResponse(401))
-
-    const { result } = renderHook(() => useAuth())
-
-    await waitFor(() => {
-      expect(result.current.loading).toBe(false)
+  it('deduplicates session and profile requests for simultaneous consumers', async () => {
+    vi.mocked(fetch).mockImplementation(async (input) =>
+      String(input).endsWith('/auth/session')
+        ? json({ authenticated: true, identity: 'one' })
+        : json({ id: 'one', display_name: 'One' })
+    )
+    const { result } = renderHook(() => ({ layout: useAuth(), page: useAuth() }), {
+      wrapper: createWrapper()
     })
 
-    expect(result.current.isAuthenticated).toBe(false)
+    await waitFor(() => expect(result.current.page.isAuthenticated).toBe(true))
+    expect(result.current.layout.profile?.id).toBe('one')
+    expect(fetch).toHaveBeenCalledTimes(2)
   })
+  it('clears private cached data on logout', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
-  it('should set isAuthenticated to false when fetch fails', async () => {
-    const mockFetch = vi.mocked(global.fetch)
+    vi.mocked(fetch).mockImplementation(async (input) =>
+      String(input).endsWith('/auth/session')
+        ? json({ authenticated: true, identity: 'one' })
+        : json({ id: 'one', display_name: 'One' })
+    )
+    const { result } = renderHook(() => useAuth(), { wrapper: createWrapper(client) })
 
-    mockFetch.mockRejectedValueOnce(new Error('Network error'))
+    await waitFor(() => expect(result.current.isAuthenticated).toBe(true))
+    client.setQueryData(['playlists', 'one'], ['private'])
+    await act(async () => result.current.logout())
+    await waitFor(() => expect(result.current.status).toBe('unauthenticated'))
+    expect(result.current.profile).toBeUndefined()
+    expect(client.getQueryData(['playlists', 'one'])).toBeUndefined()
+    expect(client.getQueryData(['profile', 'one'])).toBeUndefined()
+  })
+  it('isolates profile data when the session identity changes', async () => {
+    let identity = 'one'
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
-    const { result } = renderHook(() => useAuth())
+    vi.mocked(fetch).mockImplementation(async (input) =>
+      String(input).endsWith('/auth/session')
+        ? json({ authenticated: true, identity })
+        : json({ id: identity })
+    )
+    const { result } = renderHook(() => useAuth(), { wrapper: createWrapper(client) })
 
-    await waitFor(() => {
-      expect(result.current.loading).toBe(false)
+    await waitFor(() => expect(result.current.profile?.id).toBe('one'))
+    identity = 'two'
+    await act(async () => {
+      await client.invalidateQueries({ queryKey: SESSION_KEY })
     })
-
-    expect(result.current.isAuthenticated).toBe(false)
+    await waitFor(() => expect(result.current.profile?.id).toBe('two'))
+    expect(client.getQueryData(['profile', 'one'])).toBeUndefined()
   })
+  it.each([403, 429, 502, 504])('does not turn a %s into a signed-out session', async (status) => {
+    vi.mocked(fetch).mockResolvedValue(json({ error: 'upstream' }, status))
+    const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() })
 
-  it('should use NEXT_PUBLIC_API_BASE_URL environment variable', async () => {
-    const mockFetch = vi.mocked(global.fetch)
-
-    mockFetch.mockResolvedValueOnce(createMockSuccessResponse())
-
-    renderHook(() => useAuth())
-
-    await waitFor(() => {
-      expect(mockFetch).toHaveBeenCalledWith(
-        expect.stringContaining(API_ME_ENDPOINT),
-        expect.any(Object)
-      )
-    })
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.status).toBe(status === 403 ? 'blocked' : 'unavailable')
+    expect(result.current.error).toBeTruthy()
   })
+  it('handles network failure without clearing a known session', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
-  it('should include credentials and cache: no-store in request', async () => {
-    const mockFetch = vi.mocked(global.fetch)
+    client.setQueryData(SESSION_KEY, { authenticated: true, identity: 'one' })
+    vi.mocked(fetch).mockRejectedValue(new Error('offline'))
+    const { result } = renderHook(() => useAuth(), { wrapper: createWrapper(client) })
 
-    mockFetch.mockResolvedValueOnce(createMockSuccessResponse())
-
-    renderHook(() => useAuth())
-
-    await waitFor(() => {
-      expect(mockFetch).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({
-          credentials: 'include',
-          cache: 'no-store'
-        })
-      )
-    })
+    await waitFor(() => expect(result.current.status).toBe('unavailable'))
+    expect(client.getQueryData(SESSION_KEY)).toEqual({ authenticated: true, identity: 'one' })
   })
+})
 
-  it('should handle 403 forbidden error', async () => {
-    const mockFetch = vi.mocked(global.fetch)
+it('does not bypass Retry-After when another consumer mounts', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const wrapper = createWrapper(client)
 
-    mockFetch.mockResolvedValueOnce(createMockErrorResponse(403))
+  vi.mocked(fetch).mockResolvedValue(json({ error: 'spotify_rate_limited' }, 429))
+  const first = renderHook(() => useAuth(), { wrapper })
 
-    const { result } = renderHook(() => useAuth())
+  await waitFor(() => expect(first.result.current.status).toBe('unavailable'))
+  const second = renderHook(() => useAuth(), { wrapper })
 
-    await waitFor(() => {
-      expect(result.current.loading).toBe(false)
-    })
-
-    expect(result.current.isAuthenticated).toBe(false)
-  })
-
-  it('should handle 500 server error', async () => {
-    const mockFetch = vi.mocked(global.fetch)
-
-    mockFetch.mockResolvedValueOnce(createMockErrorResponse(500))
-
-    const { result } = renderHook(() => useAuth())
-
-    await waitFor(() => {
-      expect(result.current.loading).toBe(false)
-    })
-
-    expect(result.current.isAuthenticated).toBe(false)
-  })
-
-  it('should handle network timeout', async () => {
-    const mockFetch = vi.mocked(global.fetch)
-
-    mockFetch.mockRejectedValueOnce(new Error('Network timeout'))
-
-    const { result } = renderHook(() => useAuth())
-
-    await waitFor(() => {
-      expect(result.current.loading).toBe(false)
-    })
-
-    expect(result.current.isAuthenticated).toBe(false)
-  })
+  await waitFor(() => expect(second.result.current.error).toBeTruthy())
+  expect(fetch).toHaveBeenCalledTimes(1)
 })
