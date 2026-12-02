@@ -1,88 +1,32 @@
 'use client'
 import AuthFeedback from '../../components/AuthFeedback'
-import React, { useEffect, useState, useCallback } from 'react'
+import React, { useState } from 'react'
 import { useRequireAuth } from '../../hooks/useRequireAuth'
 import Modal from '../../components/Modal'
 import { useModal } from '../../hooks/useModal'
+import { useQueryClient } from '@tanstack/react-query'
+import { usePlaylists } from '../../hooks/useSpotify'
+import QueryFeedback from '../../components/QueryFeedback'
 import styles from './page.module.css'
 
 const API = process.env.NEXT_PUBLIC_API_BASE_URL!
 
-interface PlaylistImage {
-  url: string
-  height: number
-  width: number
-}
-
-interface Playlist {
-  id: string
-  name: string
-  description?: string
-  images?: PlaylistImage[]
-  tracks?: { total: number }
-  public?: boolean
-  owner?: { display_name: string }
-  external_urls?: { spotify: string }
-}
-
 export default function PlaylistsPage() {
   const {
     isAuthenticated,
+    identity,
     loading: authLoading,
     error: authError,
     status,
     retry,
     retryAfter
   } = useRequireAuth()
-  const [playlists, setPlaylists] = useState<Playlist[]>([])
-  const [offset, setOffset] = useState(0)
-  const [loading, setLoading] = useState(false)
-  const [hasMore, setHasMore] = useState(true)
+  const client = useQueryClient()
+  const query = usePlaylists(identity, isAuthenticated)
+  const { items: playlists, hasNextPage: hasMore, isFetching: loading, loadMore: load } = query
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [newPlaylistName, setNewPlaylistName] = useState('')
   const { modalState, showSuccess, showError, closeModal } = useModal()
-  const limit = 20
-
-  const load = useCallback(async () => {
-    if (loading || !hasMore) {
-      return
-    }
-
-    setLoading(true)
-
-    try {
-      const res = await fetch(`${API}/api/playlists?limit=${limit}&offset=${offset}`, {
-        credentials: 'include'
-      })
-
-      if (res.ok) {
-        const data = await res.json()
-
-        if (data.items && data.items.length > 0) {
-          setPlaylists((p) => {
-            const existingIds = new Set(p.map((pl) => pl.id))
-            const newItems = data.items.filter((item: Playlist) => !existingIds.has(item.id))
-
-            return [...p, ...newItems]
-          })
-          setOffset((p) => p + data.items.length)
-        }
-
-        setHasMore(data.next !== null && data.items.length > 0)
-      }
-    } catch (error) {
-      console.error('Erro ao carregar playlists:', error)
-    } finally {
-      setLoading(false)
-    }
-  }, [offset, loading, hasMore])
-
-  useEffect(() => {
-    if (offset === 0) {
-      load()
-    }
-  }, [])
-
   const createPlaylist = async (e: React.FormEvent) => {
     e.preventDefault()
 
@@ -102,17 +46,9 @@ export default function PlaylistsPage() {
       })
 
       if (res.ok) {
-        const newPlaylist = await res.json()
-
-        setPlaylists((prevPlaylists) => {
-          const exists = prevPlaylists.some((p) => p.id === newPlaylist.id)
-
-          if (exists) {
-            return prevPlaylists
-          }
-
-          return [newPlaylist, ...prevPlaylists]
-        })
+        // Refetch from offset zero: prepending to cached pages would shift the
+        // server offsets and could skip playlists at the next page boundary.
+        await client.resetQueries({ queryKey: ['playlists', identity], exact: true })
         setNewPlaylistName('')
         setShowCreateModal(false)
         showSuccess('Sucesso!', 'Playlist criada.')
@@ -162,6 +98,14 @@ export default function PlaylistsPage() {
         </button>
       </header>
 
+      {query.error && (
+        <QueryFeedback
+          error={query.error}
+          retry={query.retry}
+          fetching={loading}
+        />
+      )}
+      {query.isPending && !query.error && <p role="status">Carregando playlists...</p>}
       <div className={styles.playlistsList}>
         {playlists.map((playlist) => (
           <div
@@ -192,7 +136,7 @@ export default function PlaylistsPage() {
         ))}
       </div>
 
-      {playlists.length === 0 && !loading && (
+      {playlists.length === 0 && !loading && !query.error && !query.isPending && (
         <p className={styles.emptyState}>
           Nenhuma playlist encontrada. Crie sua primeira playlist!
         </p>

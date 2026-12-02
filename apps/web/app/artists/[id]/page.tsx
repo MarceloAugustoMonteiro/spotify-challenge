@@ -1,116 +1,30 @@
 'use client'
 import AuthFeedback from '../../../components/AuthFeedback'
-import React, { useEffect, useState, useCallback } from 'react'
+import React from 'react'
 import { useRouter } from 'next/navigation'
 import { use } from 'react'
 import { useRequireAuth } from '../../../hooks/useRequireAuth'
+import { useAlbums, useArtist } from '../../../hooks/useSpotify'
+import QueryFeedback from '../../../components/QueryFeedback'
 import styles from './page.module.css'
 import { formatDate } from '../../../utils/formatDate'
-
-const API = process.env.NEXT_PUBLIC_API_BASE_URL!
-
-interface AlbumImage {
-  url: string
-  height: number
-  width: number
-}
-
-interface Album {
-  id: string
-  name: string
-  release_date: string
-  images?: AlbumImage[]
-  total_tracks: number
-  album_type: string
-  external_urls?: { spotify: string }
-}
-
-interface Artist {
-  id: string
-  name: string
-  images?: AlbumImage[]
-  followers?: { total: number }
-  genres?: string[]
-}
 
 export default function ArtistAlbumsPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter()
   const resolvedParams = use(params)
   const {
     isAuthenticated,
+    identity,
     loading: authLoading,
     error: authError,
     status,
     retry,
     retryAfter
   } = useRequireAuth()
-  const [artist, setArtist] = useState<Artist | null>(null)
-  const [albums, setAlbums] = useState<Album[]>([])
-  const [offset, setOffset] = useState(0)
-  const [loading, setLoading] = useState(false)
-  const [hasMore, setHasMore] = useState(true)
-  const limit = 20
-
-  useEffect(() => {
-    async function loadArtist() {
-      try {
-        const res = await fetch(`${API}/api/artists/${resolvedParams.id}`, {
-          credentials: 'include'
-        })
-
-        if (res.ok) {
-          const data = await res.json()
-
-          setArtist(data)
-        }
-      } catch (error) {
-        console.error('Erro ao carregar artista:', error)
-      }
-    }
-
-    loadArtist()
-  }, [resolvedParams.id])
-
-  const load = useCallback(async () => {
-    if (loading || !hasMore) {
-      return
-    }
-
-    setLoading(true)
-
-    try {
-      const res = await fetch(
-        `${API}/api/artists/${resolvedParams.id}/albums?limit=${limit}&offset=${offset}`,
-        { credentials: 'include' }
-      )
-
-      if (res.ok) {
-        const data = await res.json()
-
-        if (data.items && data.items.length > 0) {
-          setAlbums((p) => {
-            const existingIds = new Set(p.map((album) => album.id))
-            const newItems = data.items.filter((item: Album) => !existingIds.has(item.id))
-
-            return [...p, ...newItems]
-          })
-          setOffset((p) => p + data.items.length)
-        }
-
-        setHasMore(data.next !== null && data.items.length > 0)
-      }
-    } catch (error) {
-      console.error('Erro ao carregar álbuns:', error)
-    } finally {
-      setLoading(false)
-    }
-  }, [resolvedParams.id, offset, loading, hasMore])
-
-  useEffect(() => {
-    if (offset === 0) {
-      load()
-    }
-  }, [])
+  const artistQuery = useArtist(resolvedParams.id, identity, isAuthenticated)
+  const artist = artistQuery.data
+  const query = useAlbums(resolvedParams.id, identity, isAuthenticated)
+  const { items: albums, hasNextPage: hasMore, isFetching: loading, loadMore: load } = query
 
   if (authError) {
     return (
@@ -137,6 +51,23 @@ export default function ArtistAlbumsPage({ params }: { params: Promise<{ id: str
 
   return (
     <div className={styles.container}>
+      {artistQuery.error && (
+        <QueryFeedback
+          error={artistQuery.error}
+          retry={() => {
+            void artistQuery.refetch({ cancelRefetch: false })
+          }}
+          fetching={artistQuery.isFetching}
+        />
+      )}
+      {query.error && (
+        <QueryFeedback
+          error={query.error}
+          retry={query.retry}
+          fetching={loading}
+        />
+      )}
+      {query.isPending && !query.error && <p role="status">Carregando álbuns...</p>}
       {artist && (
         <header className={styles.header}>
           <button
@@ -197,7 +128,7 @@ export default function ArtistAlbumsPage({ params }: { params: Promise<{ id: str
         ))}
       </div>
 
-      {albums.length === 0 && !loading && (
+      {albums.length === 0 && !loading && !query.error && !query.isPending && (
         <p className={styles.emptyState}>Nenhum álbum encontrado para este artista.</p>
       )}
 
