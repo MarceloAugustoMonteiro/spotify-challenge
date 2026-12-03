@@ -1,8 +1,9 @@
 'use client'
 import AuthFeedback from '../../components/AuthFeedback'
-import React, { useRef, useState } from 'react'
+import React, { useId, useRef, useState } from 'react'
 import { useRequireAuth } from '../../hooks/useRequireAuth'
 import Modal from '../../components/Modal'
+import Dialog from '../../components/Dialog'
 import { useModal } from '../../hooks/useModal'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { usePlaylists } from '../../hooks/useSpotify'
@@ -28,6 +29,11 @@ export default function PlaylistsPage() {
   const [newPlaylistName, setNewPlaylistName] = useState('')
   const { modalState, showSuccess, showError, closeModal } = useModal()
   const submitting = useRef(false)
+  const createButtonRef = useRef<HTMLButtonElement>(null)
+  const nameRef = useRef<HTMLInputElement>(null)
+  const titleId = useId()
+  const descriptionId = useId()
+  const nameId = useId()
 
   const creation = useMutation({
     retry: false,
@@ -109,6 +115,7 @@ export default function PlaylistsPage() {
           <p className={styles.subtitle}>Sua coleção pessoal de playlists</p>
         </div>
         <button
+          ref={createButtonRef}
           onClick={() => setShowCreateModal(true)}
           disabled={creation.isPending}
           className={styles.createButton}
@@ -172,57 +179,67 @@ export default function PlaylistsPage() {
       )}
 
       {showCreateModal && (
-        <div
-          className={styles.modalOverlay}
-          onClick={() => {
+        <Dialog
+          labelledBy={titleId}
+          describedBy={descriptionId}
+          className={styles.modalContent}
+          initialFocusRef={nameRef}
+          returnFocusRef={createButtonRef}
+          dismissible={!creation.isPending}
+          onClose={() => {
             if (!submitting.current) {
               setShowCreateModal(false)
             }
           }}
         >
-          <div
-            className={styles.modalContent}
-            onClick={(e) => e.stopPropagation()}
+          <button
+            onClick={() => setShowCreateModal(false)}
+            disabled={creation.isPending}
+            aria-label="Fechar criação de playlist"
+            className={styles.modalClose}
           >
-            <button
-              onClick={() => setShowCreateModal(false)}
+            ×
+          </button>
+
+          <h2
+            id={titleId}
+            className={styles.modalTitle}
+          >
+            Dê um nome a sua playlist
+          </h2>
+          <p id={descriptionId}>Escolha um nome para criar sua playlist no Spotify.</p>
+
+          <form
+            onSubmit={createPlaylist}
+            aria-busy={creation.isPending}
+            className={styles.modalForm}
+          >
+            <label htmlFor={nameId}>Nome da playlist</label>
+            <input
+              id={nameId}
+              ref={nameRef}
+              type="text"
+              value={newPlaylistName}
+              onChange={(e) => setNewPlaylistName(e.target.value)}
+              placeholder="Minha playlist #1"
+              required
               disabled={creation.isPending}
-              className={styles.modalClose}
+              className={styles.modalInput}
+            />
+
+            <button
+              type="submit"
+              disabled={creation.isPending}
+              className={styles.modalSubmitButton}
             >
-              ×
+              {creation.isPending ? 'Criando...' : 'Criar'}
             </button>
-
-            <h2 className={styles.modalTitle}>Dê um nome a sua playlist</h2>
-
-            <form
-              onSubmit={createPlaylist}
-              aria-busy={creation.isPending}
-              className={styles.modalForm}
-            >
-              <input
-                type="text"
-                value={newPlaylistName}
-                onChange={(e) => setNewPlaylistName(e.target.value)}
-                placeholder="Minha playlist #1"
-                required
-                disabled={creation.isPending}
-                autoFocus
-                className={styles.modalInput}
-              />
-
-              <button
-                type="submit"
-                disabled={creation.isPending}
-                className={styles.modalSubmitButton}
-              >
-                {creation.isPending ? 'Criando...' : 'Criar'}
-              </button>
-            </form>
-          </div>
-        </div>
+          </form>
+        </Dialog>
       )}
 
       <Modal
+        returnFocusRef={showCreateModal ? nameRef : createButtonRef}
         isOpen={modalState.isOpen}
         onClose={closeModal}
         title={modalState.title}

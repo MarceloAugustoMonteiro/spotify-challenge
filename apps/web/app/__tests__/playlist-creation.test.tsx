@@ -161,3 +161,18 @@ it('reports creation success even when refreshing the list fails, without repeat
   expect(screen.queryByText(/Não foi possível confirmar a criação/)).not.toBeInTheDocument()
   expect(postCalls()).toHaveLength(1)
 })
+
+it('focuses the labelled name field and restores the create button when dismissed', async () => {
+  vi.mocked(fetch).mockResolvedValue(response({ items: [], next: null }))
+  const user = await openForm()
+  const dialog = screen.getByRole('dialog', { name: 'Dê um nome a sua playlist' })
+  const input = screen.getByRole('textbox', { name: 'Nome da playlist' })
+
+  expect(input).toHaveFocus()
+  expect(dialog).toHaveAccessibleDescription('Escolha um nome para criar sua playlist no Spotify.')
+  fireEvent(dialog, new Event('cancel', { cancelable: true }))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Criar playlist' })).toHaveFocus()
+  await user.keyboard('{Enter}')
+  expect(screen.getByRole('textbox', { name: 'Nome da playlist' })).toHaveFocus()
+})
