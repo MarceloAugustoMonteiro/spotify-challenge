@@ -51,6 +51,6 @@ a {
 }
 
 :where(a, button, input, [tabindex]):focus-visible {
-  outline: 3px solid #8ee69a;
-  outline-offset: 4px;
+  outline: 1px solid #8ee69a;
+  outline-offset: 2px;
 }
