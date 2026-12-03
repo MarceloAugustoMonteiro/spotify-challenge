@@ -1,4 +1,5 @@
 'use client'
+import LoadingSpinner from '../components/LoadingSpinner'
 import AuthFeedback from '../components/AuthFeedback'
 import React from 'react'
 import styles from './page.module.css'
@@ -80,7 +81,7 @@ export default function Home() {
   if (loading) {
     return (
       <div className={styles.container}>
-        <p className={styles.description}>Carregando...</p>
+        <LoadingSpinner />
       </div>
     )
   }

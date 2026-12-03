@@ -1,4 +1,5 @@
 'use client'
+import LoadingSpinner from '../../components/LoadingSpinner'
 import AuthFeedback from '../../components/AuthFeedback'
 import React from 'react'
 import Link from 'next/link'
@@ -34,7 +35,7 @@ export default function TopArtists() {
   if (authLoading) {
     return (
       <div className={styles.container}>
-        <p className={styles.emptyState}>Carregando...</p>
+        <LoadingSpinner />
       </div>
     )
   }
@@ -57,7 +58,7 @@ export default function TopArtists() {
           fetching={loading}
         />
       )}
-      {query.isPending && !query.error && <p role="status">Carregando artistas...</p>}
+      {query.isPending && !query.error && <LoadingSpinner label="Carregando artistas..." />}
       <div className={styles.artistsList}>
         {items.map((artist) => (
           <Link
@@ -91,7 +92,14 @@ export default function TopArtists() {
             disabled={loading}
             className={styles.loadMoreButton}
           >
-            {loading ? 'Carregando...' : 'Carregar mais artistas'}
+            {loading ? (
+              <LoadingSpinner
+                inline
+                label="Carregando artistas..."
+              />
+            ) : (
+              'Carregar mais artistas'
+            )}
           </button>
         </div>
       )}

@@ -1,4 +1,5 @@
 'use client'
+import LoadingSpinner from '../../components/LoadingSpinner'
 import AuthFeedback from '../../components/AuthFeedback'
 import React, { useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -53,7 +54,7 @@ export default function ProfilePage() {
   if (authLoading) {
     return (
       <div className={styles.loadingContainer}>
-        <p>Carregando...</p>
+        <LoadingSpinner />
       </div>
     )
   }
@@ -95,7 +96,14 @@ export default function ProfilePage() {
         className={styles.logoutButton}
         disabled={isLoggingOut}
       >
-        {isLoggingOut ? 'Saindo...' : 'Sair'}
+        {isLoggingOut ? (
+          <LoadingSpinner
+            inline
+            label="Saindo..."
+          />
+        ) : (
+          'Sair'
+        )}
       </button>
 
       <Modal
