@@ -1,4 +1,5 @@
 'use client'
+import LoadingSpinner from '../../../components/LoadingSpinner'
 import AuthFeedback from '../../../components/AuthFeedback'
 import React from 'react'
 import { useRouter } from 'next/navigation'
@@ -40,7 +41,7 @@ export default function ArtistAlbumsPage({ params }: { params: Promise<{ id: str
   if (authLoading) {
     return (
       <div className={styles.container}>
-        <p className={styles.emptyState}>Carregando...</p>
+        <LoadingSpinner />
       </div>
     )
   }
@@ -67,7 +68,7 @@ export default function ArtistAlbumsPage({ params }: { params: Promise<{ id: str
           fetching={loading}
         />
       )}
-      {query.isPending && !query.error && <p role="status">Carregando álbuns...</p>}
+      {query.isPending && !query.error && <LoadingSpinner label="Carregando álbuns..." />}
       {artist && (
         <header className={styles.header}>
           <button
@@ -138,7 +139,14 @@ export default function ArtistAlbumsPage({ params }: { params: Promise<{ id: str
             disabled={loading}
             className={styles.loadMoreButton}
           >
-            {loading ? 'Carregando...' : 'Carregar mais álbuns'}
+            {loading ? (
+              <LoadingSpinner
+                inline
+                label="Carregando álbuns..."
+              />
+            ) : (
+              'Carregar mais álbuns'
+            )}
           </button>
         </div>
       )}

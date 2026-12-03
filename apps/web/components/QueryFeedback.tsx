@@ -1,5 +1,6 @@
 'use client'
 import React, { useEffect, useState } from 'react'
+import LoadingSpinner from './LoadingSpinner'
 import { AuthError } from '../utils/apiRequest'
 
 export default function QueryFeedback({
@@ -36,7 +37,13 @@ export default function QueryFeedback({
         onClick={retry}
         disabled={fetching || seconds > 0}
       >
-        {seconds ? `Tentar novamente em ${seconds}s` : 'Tentar novamente'}
+        {fetching ? (
+          <LoadingSpinner inline />
+        ) : seconds ? (
+          `Tentar novamente em ${seconds}s`
+        ) : (
+          'Tentar novamente'
+        )}
       </button>
     </div>
   )

@@ -1,4 +1,5 @@
 'use client'
+import LoadingSpinner from '../components/LoadingSpinner'
 import AuthFeedback from '../components/AuthFeedback'
 import React from 'react'
 import './globals.css'
@@ -24,7 +25,7 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
   if (loading) {
     return (
       <div className={styles.loadingContainer}>
-        <p>Carregando...</p>
+        <LoadingSpinner />
       </div>
     )
   }

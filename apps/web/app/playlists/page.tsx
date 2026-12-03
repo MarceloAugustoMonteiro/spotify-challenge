@@ -1,4 +1,5 @@
 'use client'
+import LoadingSpinner from '../../components/LoadingSpinner'
 import AuthFeedback from '../../components/AuthFeedback'
 import React, { useId, useRef, useState } from 'react'
 import { useRequireAuth } from '../../hooks/useRequireAuth'
@@ -98,7 +99,7 @@ export default function PlaylistsPage() {
   if (authLoading) {
     return (
       <div className={styles.container}>
-        <p className={styles.emptyState}>Carregando...</p>
+        <LoadingSpinner />
       </div>
     )
   }
@@ -131,7 +132,7 @@ export default function PlaylistsPage() {
           fetching={loading}
         />
       )}
-      {query.isPending && !query.error && <p role="status">Carregando playlists...</p>}
+      {query.isPending && !query.error && <LoadingSpinner label="Carregando playlists..." />}
       <div className={styles.playlistsList}>
         {playlists.map((playlist) => (
           <a
@@ -173,7 +174,14 @@ export default function PlaylistsPage() {
             disabled={loading}
             className={styles.loadMoreButton}
           >
-            {loading ? 'Carregando...' : 'Carregar mais'}
+            {loading ? (
+              <LoadingSpinner
+                inline
+                label="Carregando playlists..."
+              />
+            ) : (
+              'Carregar mais'
+            )}
           </button>
         </div>
       )}
@@ -232,7 +240,14 @@ export default function PlaylistsPage() {
               disabled={creation.isPending}
               className={styles.modalSubmitButton}
             >
-              {creation.isPending ? 'Criando...' : 'Criar'}
+              {creation.isPending ? (
+                <LoadingSpinner
+                  inline
+                  label="Criando..."
+                />
+              ) : (
+                'Criar'
+              )}
             </button>
           </form>
         </Dialog>

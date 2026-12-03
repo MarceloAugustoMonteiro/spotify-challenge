@@ -111,12 +111,7 @@
 
 .modalButton:hover {
   background: #4a9d52;
-  transform: translateY(-2px);
   box-shadow: 0 6px 20px rgba(87, 182, 96, 0.4);
-}
-
-.modalButton:active {
-  transform: translateY(0);
 }
 
 @media (max-width: 1024px) {

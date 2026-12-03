@@ -169,6 +169,11 @@
   margin-top: 32px;
 }
 
+.modalForm label {
+  display: block;
+  margin-bottom: 12px;
+}
+
 .modalInput {
   width: 100%;
   padding: 16px;
