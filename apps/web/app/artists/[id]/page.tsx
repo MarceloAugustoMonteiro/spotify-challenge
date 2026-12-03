@@ -72,6 +72,7 @@ export default function ArtistAlbumsPage({ params }: { params: Promise<{ id: str
         <header className={styles.header}>
           <button
             onClick={() => router.back()}
+            aria-label="Voltar"
             className={styles.backButton}
           >
             ←
@@ -100,19 +101,17 @@ export default function ArtistAlbumsPage({ params }: { params: Promise<{ id: str
 
       <div className={styles.albumsList}>
         {albums.map((album) => (
-          <div
+          <a
             key={album.id}
-            onClick={() => {
-              if (album.external_urls?.spotify) {
-                window.open(album.external_urls.spotify, '_blank')
-              }
-            }}
+            href={album.external_urls?.spotify}
+            target="_blank"
+            rel="noopener noreferrer"
             className={styles.albumCard}
           >
             {album.images?.[0] ? (
               <img
                 src={album.images[0].url}
-                alt={album.name}
+                alt=""
                 width={64}
                 height={64}
                 className={styles.albumImage}
@@ -124,7 +123,7 @@ export default function ArtistAlbumsPage({ params }: { params: Promise<{ id: str
               <h3 className={styles.albumName}>{album.name}</h3>
               <p className={styles.albumYear}>{formatDate(album.release_date)}</p>
             </div>
-          </div>
+          </a>
         ))}
       </div>
 

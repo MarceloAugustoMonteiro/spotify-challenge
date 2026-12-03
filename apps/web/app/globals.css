@@ -49,3 +49,8 @@ a {
   color: inherit;
   text-decoration: none;
 }
+
+:where(a, button, input, [tabindex]):focus-visible {
+  outline: 3px solid #8ee69a;
+  outline-offset: 4px;
+}

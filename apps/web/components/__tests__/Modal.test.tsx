@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import Modal from '../Modal'
+import { useState } from 'react'
+import userEvent from '@testing-library/user-event'
 
 const MOCK_TITLE = 'Test Title'
 const MOCK_MESSAGE = 'Test message content'
@@ -271,4 +273,38 @@ describe('Modal Component', () => {
     expect(screen.getByText(specialTitle)).toBeInTheDocument()
     expect(screen.getByText(specialMessage)).toBeInTheDocument()
   })
+})
+
+it('names the dialog and description, focuses confirmation, and restores the opener after Escape', async () => {
+  function Example() {
+    const [open, setOpen] = useState(false)
+
+    return (
+      <>
+        <button onClick={() => setOpen(true)}>Open message</button>
+        <Modal
+          isOpen={open}
+          onClose={() => setOpen(false)}
+          title="Saved"
+          message="Your changes were saved"
+        />
+      </>
+    )
+  }
+
+  render(<Example />)
+  const user = userEvent.setup()
+  const opener = screen.getByRole('button', { name: 'Open message' })
+
+  await user.tab()
+  expect(opener).toHaveFocus()
+  await user.keyboard('{Enter}')
+  const dialog = screen.getByRole('dialog', { name: 'Saved' })
+
+  expect(dialog).toHaveAccessibleDescription('Your changes were saved')
+  expect(dialog).toHaveAttribute('aria-modal', 'true')
+  expect(screen.getByRole('button', { name: 'OK' })).toHaveFocus()
+  fireEvent(dialog, new Event('cancel', { bubbles: false, cancelable: true }))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(opener).toHaveFocus()
 })

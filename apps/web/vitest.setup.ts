@@ -21,3 +21,12 @@ vi.mock('next/navigation', () => ({
 }))
 
 global.fetch = vi.fn()
+
+// JSDOM lacks the native dialog lifecycle. Focus containment and background
+// inertness are provided by showModal in real browsers, not by this test shim.
+HTMLDialogElement.prototype.showModal = function () {
+  this.setAttribute('open', '')
+}
+HTMLDialogElement.prototype.close = function () {
+  this.removeAttribute('open')
+}

@@ -136,19 +136,6 @@
   cursor: not-allowed;
 }
 
-.modalOverlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.8);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
-
 .modalContent {
   background-color: #282828;
   border-radius: 16px;
@@ -193,11 +180,6 @@
   margin-bottom: 24px;
   font-family: 'DM Sans', sans-serif;
   text-align: center;
-}
-
-.modalInput:focus,
-.modalInput:focus-visible {
-  outline: none;
 }
 
 .modalInput::placeholder {
