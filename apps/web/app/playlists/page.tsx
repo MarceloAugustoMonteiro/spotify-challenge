@@ -1,10 +1,10 @@
 'use client'
 import AuthFeedback from '../../components/AuthFeedback'
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 import { useRequireAuth } from '../../hooks/useRequireAuth'
 import Modal from '../../components/Modal'
 import { useModal } from '../../hooks/useModal'
-import { useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { usePlaylists } from '../../hooks/useSpotify'
 import QueryFeedback from '../../components/QueryFeedback'
 import styles from './page.module.css'
@@ -27,36 +27,54 @@ export default function PlaylistsPage() {
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [newPlaylistName, setNewPlaylistName] = useState('')
   const { modalState, showSuccess, showError, closeModal } = useModal()
-  const createPlaylist = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const submitting = useRef(false)
 
-    if (!newPlaylistName.trim()) {
-      return
-    }
+  const creation = useMutation({
+    retry: false,
+    networkMode: 'always',
 
-    try {
+    mutationFn: async (name: string) => {
       const res = await fetch(`${API}/api/playlists`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({
-          name: newPlaylistName,
+          name,
           isPublic: true
         })
       })
 
-      if (res.ok) {
-        // Refetch from offset zero: prepending to cached pages would shift the
-        // server offsets and could skip playlists at the next page boundary.
-        await client.resetQueries({ queryKey: ['playlists', identity], exact: true })
-        setNewPlaylistName('')
-        setShowCreateModal(false)
-        showSuccess('Sucesso!', 'Playlist criada.')
-      } else {
-        showError('Erro', 'Não foi possível criar a playlist. Tente novamente.')
+      if (!res.ok) {
+        throw new Error('playlist_creation_failed')
       }
-    } catch (error) {
-      showError('Erro', 'Ocorreu um erro ao criar a playlist. Verifique sua conexão.')
+    },
+
+    onSuccess: async () => {
+      await client.resetQueries({ queryKey: ['playlists', identity], exact: true })
+      setNewPlaylistName('')
+      setShowCreateModal(false)
+      showSuccess('Sucesso!', 'Playlist criada.')
+    }
+  })
+
+  const createPlaylist = async (e: React.FormEvent) => {
+    e.preventDefault()
+
+    if (submitting.current || !newPlaylistName.trim()) {
+      return
+    }
+
+    submitting.current = true
+
+    try {
+      await creation.mutateAsync(newPlaylistName.trim())
+    } catch {
+      showError(
+        'Erro ao criar playlist',
+        'Não foi possível confirmar a criação da playlist. Antes de tentar novamente, verifique no Spotify se ela já foi criada.'
+      )
+    } finally {
+      submitting.current = false
     }
   }
 
@@ -92,6 +110,7 @@ export default function PlaylistsPage() {
         </div>
         <button
           onClick={() => setShowCreateModal(true)}
+          disabled={creation.isPending}
           className={styles.createButton}
         >
           Criar playlist
@@ -157,7 +176,11 @@ export default function PlaylistsPage() {
       {showCreateModal && (
         <div
           className={styles.modalOverlay}
-          onClick={() => setShowCreateModal(false)}
+          onClick={() => {
+            if (!submitting.current) {
+              setShowCreateModal(false)
+            }
+          }}
         >
           <div
             className={styles.modalContent}
@@ -165,6 +188,7 @@ export default function PlaylistsPage() {
           >
             <button
               onClick={() => setShowCreateModal(false)}
+              disabled={creation.isPending}
               className={styles.modalClose}
             >
               ×
@@ -174,6 +198,7 @@ export default function PlaylistsPage() {
 
             <form
               onSubmit={createPlaylist}
+              aria-busy={creation.isPending}
               className={styles.modalForm}
             >
               <input
@@ -182,15 +207,17 @@ export default function PlaylistsPage() {
                 onChange={(e) => setNewPlaylistName(e.target.value)}
                 placeholder="Minha playlist #1"
                 required
+                disabled={creation.isPending}
                 autoFocus
                 className={styles.modalInput}
               />
 
               <button
                 type="submit"
+                disabled={creation.isPending}
                 className={styles.modalSubmitButton}
               >
-                Criar
+                {creation.isPending ? 'Criando...' : 'Criar'}
               </button>
             </form>
           </div>
