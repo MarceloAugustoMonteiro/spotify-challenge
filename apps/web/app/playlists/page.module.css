@@ -222,6 +222,13 @@
   background-color: #6bc975;
 }
 
+.createButton:disabled,
+.modalSubmitButton:disabled,
+.modalClose:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 @media (max-width: 1024px) {
   .container {
     padding: 20px 16px;
