@@ -32,7 +32,6 @@
 
 .loginButton:hover {
   background-color: #6bc975;
-  transform: scale(1.05);
 }
 
 .emptyHome {
