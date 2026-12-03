@@ -172,7 +172,7 @@ it('restarts cached playlist pagination after creation instead of shifting old o
   await screen.findByText('Later page')
   await userEvent.click(screen.getByRole('button', { name: 'Criar playlist' }))
   await userEvent.type(screen.getByPlaceholderText('Minha playlist #1'), 'Study')
-  await userEvent.click(screen.getByRole('button', { name: 'Criar', exact: true }))
+  await userEvent.click(screen.getByRole('button', { name: 'Criar' }))
   await screen.findByText('Updated 0')
   expect(screen.queryByText('Later page')).not.toBeInTheDocument()
   expect(screen.queryByText('Original 0')).not.toBeInTheDocument()
