@@ -127,19 +127,17 @@ export default function PlaylistsPage() {
       {query.isPending && !query.error && <p role="status">Carregando playlists...</p>}
       <div className={styles.playlistsList}>
         {playlists.map((playlist) => (
-          <div
+          <a
             key={playlist.id}
             className={styles.playlistCard}
-            onClick={() => {
-              if (playlist.external_urls?.spotify) {
-                window.open(playlist.external_urls.spotify, '_blank')
-              }
-            }}
+            href={playlist.external_urls?.spotify}
+            target="_blank"
+            rel="noopener noreferrer"
           >
             {playlist.images?.[0] ? (
               <img
                 src={playlist.images[0].url}
-                alt={playlist.name}
+                alt=""
                 width={64}
                 height={64}
                 className={styles.playlistImage}
@@ -151,7 +149,7 @@ export default function PlaylistsPage() {
               <h3 className={styles.playlistName}>{playlist.name}</h3>
               <p className={styles.playlistOwner}>{playlist.owner?.display_name}</p>
             </div>
-          </div>
+          </a>
         ))}
       </div>
 

@@ -1,14 +1,13 @@
 'use client'
 import AuthFeedback from '../../components/AuthFeedback'
 import React from 'react'
-import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { useRequireAuth } from '../../hooks/useRequireAuth'
 import { useTopArtists } from '../../hooks/useSpotify'
 import QueryFeedback from '../../components/QueryFeedback'
 import styles from './page.module.css'
 
 export default function TopArtists() {
-  const router = useRouter()
   const {
     isAuthenticated,
     identity,
@@ -61,20 +60,20 @@ export default function TopArtists() {
       {query.isPending && !query.error && <p role="status">Carregando artistas...</p>}
       <div className={styles.artistsList}>
         {items.map((artist) => (
-          <div
+          <Link
             key={artist.id}
-            onClick={() => router.push(`/artists/${artist.id}`)}
+            href={`/artists/${artist.id}`}
             className={styles.artistCard}
           >
             <img
               src={artist.images?.[0]?.url || 'https://via.placeholder.com/64'}
-              alt={artist.name}
+              alt=""
               width={64}
               height={64}
               className={styles.artistImage}
             />
             <h3 className={styles.artistName}>{artist.name}</h3>
-          </div>
+          </Link>
         ))}
       </div>
 

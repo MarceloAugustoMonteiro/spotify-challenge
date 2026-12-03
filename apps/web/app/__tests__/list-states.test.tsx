@@ -120,7 +120,8 @@ it.each(resources)(
           {
             id: String(offsets.length),
             name: offsets.length === 1 ? 'First row' : 'Next row',
-            release_date: '2024-01-01'
+            release_date: '2024-01-01',
+            external_urls: { spotify: 'https://open.spotify.com/resource' }
           }
         ],
         next: offsets.length === 1 ? 'https://api.spotify.com/list?offset=20' : null
@@ -129,6 +130,18 @@ it.each(resources)(
 
     await renderList(resource)
     await screen.findByText('First row')
+    const link = screen.getByRole('link', { name: /First row/ })
+
+    expect(link).toHaveAttribute(
+      'href',
+      resource === 'artists' ? '/artists/1' : 'https://open.spotify.com/resource'
+    )
+
+    if (resource !== 'artists') {
+      expect(link).toHaveAttribute('target', '_blank')
+      expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    }
+
     fireEvent.click(screen.getByRole('button', { name: /Carregar mais/ }))
     await screen.findByRole('alert')
     expect(screen.getByText('First row')).toBeInTheDocument()
