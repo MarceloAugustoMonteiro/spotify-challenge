@@ -7,6 +7,7 @@ import { use } from 'react'
 import { useRequireAuth } from '../../../hooks/useRequireAuth'
 import { useAlbums, useArtist } from '../../../hooks/useSpotify'
 import QueryFeedback from '../../../components/QueryFeedback'
+import { ArrowLeftIcon, MusicIcon } from '../../../components/icons'
 import styles from './page.module.css'
 import { formatDate } from '../../../utils/formatDate'
 
@@ -76,7 +77,7 @@ export default function ArtistAlbumsPage({ params }: { params: Promise<{ id: str
             aria-label="Voltar"
             className={styles.backButton}
           >
-            ←
+            <ArrowLeftIcon />
           </button>
 
           {artist.images?.[0] && (
@@ -118,7 +119,9 @@ export default function ArtistAlbumsPage({ params }: { params: Promise<{ id: str
                 className={styles.albumImage}
               />
             ) : (
-              <div className={styles.albumPlaceholder}>💿</div>
+              <div className={styles.albumPlaceholder}>
+                <MusicIcon />
+              </div>
             )}
             <div className={styles.albumInfo}>
               <h3 className={styles.albumName}>{album.name}</h3>

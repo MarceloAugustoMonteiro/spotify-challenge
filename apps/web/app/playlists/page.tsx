@@ -9,6 +9,7 @@ import { useModal } from '../../hooks/useModal'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { usePlaylists } from '../../hooks/useSpotify'
 import QueryFeedback from '../../components/QueryFeedback'
+import { MusicIcon } from '../../components/icons'
 import styles from './page.module.css'
 
 const API = process.env.NEXT_PUBLIC_API_BASE_URL!
@@ -151,7 +152,9 @@ export default function PlaylistsPage() {
                 className={styles.playlistImage}
               />
             ) : (
-              <div className={styles.playlistPlaceholder}>🎵</div>
+              <div className={styles.playlistPlaceholder}>
+                <MusicIcon />
+              </div>
             )}
             <div className={styles.playlistInfo}>
               <h3 className={styles.playlistName}>{playlist.name}</h3>
