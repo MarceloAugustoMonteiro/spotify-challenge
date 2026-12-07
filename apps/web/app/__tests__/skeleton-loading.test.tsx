@@ -2,6 +2,7 @@ import React, { Suspense } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { QueryClient } from '@tanstack/react-query'
 import { act, render, screen } from '@testing-library/react'
+import Profile from '../profile/page'
 import ArtistAlbums from '../artists/[id]/page'
 import { createWrapper } from '../../test-utils'
 
@@ -17,6 +18,25 @@ beforeEach(() => {
 afterEach(() => {
   client.clear()
   vi.restoreAllMocks()
+})
+
+it('shows a noninteractive profile skeleton until the shared profile request completes', async () => {
+  let finish!: (value: Response) => void
+
+  vi.mocked(fetch).mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve
+      })
+  )
+  render(<Profile />, { wrapper: createWrapper(client) })
+  expect(screen.getByRole('status')).toHaveTextContent('Carregando perfil...')
+  expect(screen.queryByRole('button', { name: 'Sair' })).not.toBeInTheDocument()
+  await act(async () => finish(response({ id: 'one', display_name: 'Profile loaded' })))
+  await screen.findByRole('heading', { name: 'Profile loaded' })
+  expect(screen.getByRole('button', { name: 'Sair' })).toBeEnabled()
+  expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  expect(fetch).toHaveBeenCalledTimes(1)
 })
 
 it('loads the artist header independently without hiding albums already received', async () => {
@@ -52,6 +72,30 @@ it('loads the artist header independently without hiding albums already received
   expect(screen.getByText('Album ready')).toBeInTheDocument()
   expect(screen.queryByRole('status')).not.toBeInTheDocument()
 })
+
+it.each([
+  { status: 403, error: 'spotify_owner_premium_required', title: 'Acesso ao Spotify bloqueado' },
+  { status: 502, error: 'spotify_unavailable', title: 'Verificação de sessão indisponível' }
+])(
+  'replaces the profile skeleton with feedback on HTTP $status',
+  async ({ status, error, title }) => {
+    let finish!: (value: Response) => void
+
+    vi.mocked(fetch).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve
+        })
+    )
+    render(<Profile />, { wrapper: createWrapper(client) })
+    expect(screen.getByRole('status')).toHaveTextContent('Carregando perfil...')
+    await act(async () => finish({ ok: false, status, json: async () => ({ error }) } as Response))
+    expect(await screen.findByRole('alert')).toHaveTextContent(title)
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Sair' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Tentar novamente' })).toBeEnabled()
+  }
+)
 
 it('replaces a failed artist header skeleton without hiding successful album data', async () => {
   client.setQueryData(['profile', 'one'], { id: 'one' })
