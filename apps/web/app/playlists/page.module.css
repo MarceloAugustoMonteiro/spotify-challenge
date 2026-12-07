@@ -190,6 +190,21 @@
   color: rgba(255, 255, 255, 0.5);
 }
 
+.modalInput[aria-invalid='true'] {
+  margin-bottom: 12px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+}
+
+.validationMessage {
+  margin-bottom: 24px;
+  padding: 12px;
+  border-radius: 8px;
+  background-color: #181818;
+  color: #b3b3b3;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
 .modalSubmitButton {
   width: 100%;
   padding: 14px;

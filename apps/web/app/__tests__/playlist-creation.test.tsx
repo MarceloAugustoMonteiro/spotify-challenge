@@ -27,7 +27,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-async function openForm() {
+async function openForm(name = 'Study playlist') {
   render(
     <StrictMode>
       <Playlists />
@@ -38,10 +38,60 @@ async function openForm() {
   const user = userEvent.setup()
 
   await user.click(screen.getByRole('button', { name: 'Criar playlist' }))
-  await user.type(screen.getByPlaceholderText('Minha playlist #1'), 'Study playlist')
+
+  if (name) {
+    await user.type(screen.getByRole('textbox', { name: 'Nome da playlist' }), name)
+  }
 
   return user
 }
+
+it.each([
+  { name: '', submit: 'click' },
+  { name: '', submit: 'Enter' },
+  { name: '   ', submit: 'click' },
+  { name: '   ', submit: 'Enter' }
+])('validates a name of "$name" on $submit and allows correction', async ({ name, submit }) => {
+  vi.mocked(fetch).mockResolvedValue(response({ items: [], next: null }))
+  const user = await openForm(name)
+  const input = screen.getByRole('textbox', { name: 'Nome da playlist' })
+
+  if (submit === 'click') {
+    await user.click(screen.getByRole('button', { name: 'Criar' }))
+  } else {
+    await user.keyboard('{Enter}')
+  }
+
+  expect(screen.getByRole('alert')).toHaveTextContent('Dê um nome à sua playlist para continuar.')
+  expect(input).toHaveAttribute('aria-invalid', 'true')
+  expect(input).toHaveAccessibleDescription('Dê um nome à sua playlist para continuar.')
+  expect(input).toHaveFocus()
+  expect(postCalls()).toHaveLength(0)
+
+  await user.clear(input)
+  await user.type(input, '  Focus playlist  ')
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  expect(input).not.toHaveAttribute('aria-invalid')
+  await user.click(screen.getByRole('button', { name: 'Criar' }))
+  await screen.findByText('Playlist criada.')
+  expect(postCalls()).toHaveLength(1)
+  expect(JSON.parse(String(postCalls()[0][1]?.body))).toEqual({
+    name: 'Focus playlist',
+    isPublic: true
+  })
+})
+
+it('clears validation feedback when reopening the creation dialog', async () => {
+  vi.mocked(fetch).mockResolvedValue(response({ items: [], next: null }))
+  const user = await openForm('')
+
+  await user.click(screen.getByRole('button', { name: 'Criar' }))
+  expect(screen.getByRole('alert')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Fechar criação de playlist' }))
+  await user.click(screen.getByRole('button', { name: 'Criar playlist' }))
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  expect(screen.getByRole('textbox', { name: 'Nome da playlist' })).toHaveFocus()
+})
 
 it('sends one POST for same-tick submissions, repeated clicks, and Enter while pending', async () => {
   let finish!: (value: Response) => void

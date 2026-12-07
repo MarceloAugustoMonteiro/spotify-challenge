@@ -29,6 +29,7 @@ export default function PlaylistsPage() {
   const { items: playlists, hasNextPage: hasMore, isFetching: loading, loadMore: load } = query
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [newPlaylistName, setNewPlaylistName] = useState('')
+  const [nameInvalid, setNameInvalid] = useState(false)
   const { modalState, showSuccess, showError, closeModal } = useModal()
   const submitting = useRef(false)
   const createButtonRef = useRef<HTMLButtonElement>(null)
@@ -36,6 +37,7 @@ export default function PlaylistsPage() {
   const titleId = useId()
   const descriptionId = useId()
   const nameId = useId()
+  const nameErrorId = useId()
 
   const creation = useMutation({
     retry: false,
@@ -68,10 +70,18 @@ export default function PlaylistsPage() {
   const createPlaylist = async (e: React.FormEvent) => {
     e.preventDefault()
 
-    if (submitting.current || !newPlaylistName.trim()) {
+    if (submitting.current) {
       return
     }
 
+    if (!newPlaylistName.trim()) {
+      setNameInvalid(true)
+      nameRef.current?.focus()
+
+      return
+    }
+
+    setNameInvalid(false)
     submitting.current = true
 
     try {
@@ -118,7 +128,10 @@ export default function PlaylistsPage() {
         </div>
         <button
           ref={createButtonRef}
-          onClick={() => setShowCreateModal(true)}
+          onClick={() => {
+            setNameInvalid(false)
+            setShowCreateModal(true)
+          }}
           disabled={creation.isPending}
           className={styles.createButton}
         >
@@ -221,6 +234,7 @@ export default function PlaylistsPage() {
           <p id={descriptionId}>Escolha um nome para criar sua playlist no Spotify.</p>
 
           <form
+            noValidate
             onSubmit={createPlaylist}
             aria-busy={creation.isPending}
             className={styles.modalForm}
@@ -231,12 +245,29 @@ export default function PlaylistsPage() {
               ref={nameRef}
               type="text"
               value={newPlaylistName}
-              onChange={(e) => setNewPlaylistName(e.target.value)}
+              onChange={(e) => {
+                setNewPlaylistName(e.target.value)
+
+                if (e.target.value.trim()) {
+                  setNameInvalid(false)
+                }
+              }}
               placeholder="Minha playlist #1"
-              required
+              aria-required="true"
+              aria-invalid={nameInvalid || undefined}
+              aria-describedby={nameInvalid ? nameErrorId : undefined}
               disabled={creation.isPending}
               className={styles.modalInput}
             />
+            {nameInvalid && (
+              <p
+                id={nameErrorId}
+                role="alert"
+                className={styles.validationMessage}
+              >
+                Dê um nome à sua playlist para continuar.
+              </p>
+            )}
 
             <button
               type="submit"
