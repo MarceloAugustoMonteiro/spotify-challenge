@@ -1,4 +1,5 @@
 'use client'
+import { AlbumsSkeleton, ArtistHeaderSkeleton, ArtistPageSkeleton } from './ArtistSkeleton'
 import LoadingSpinner from '../../../components/LoadingSpinner'
 import AuthFeedback from '../../../components/AuthFeedback'
 import React from 'react'
@@ -40,11 +41,7 @@ export default function ArtistAlbumsPage({ params }: { params: Promise<{ id: str
   }
 
   if (authLoading) {
-    return (
-      <div className={styles.container}>
-        <LoadingSpinner />
-      </div>
-    )
+    return <ArtistPageSkeleton />
   }
 
   if (!isAuthenticated) {
@@ -69,7 +66,7 @@ export default function ArtistAlbumsPage({ params }: { params: Promise<{ id: str
           fetching={loading}
         />
       )}
-      {query.isPending && !query.error && <LoadingSpinner label="Carregando álbuns..." />}
+      {artistQuery.isPending && !artistQuery.error && <ArtistHeaderSkeleton />}
       {artist && (
         <header className={styles.header}>
           <button
@@ -80,7 +77,7 @@ export default function ArtistAlbumsPage({ params }: { params: Promise<{ id: str
             <ArrowLeftIcon />
           </button>
 
-          {artist.images?.[0] && (
+          {artist.images?.[0] ? (
             <img
               src={artist.images[0].url}
               alt={artist.name}
@@ -88,19 +85,23 @@ export default function ArtistAlbumsPage({ params }: { params: Promise<{ id: str
               height={120}
               className={styles.artistImage}
             />
+          ) : (
+            <div
+              className={styles.artistImage}
+              aria-hidden="true"
+            />
           )}
 
           <div className={styles.artistInfo}>
             <h1 className={styles.artistName}>{artist.name}</h1>
-            {artist.followers && (
-              <p className={styles.artistFollowers}>
-                {artist.followers.total.toLocaleString('pt-BR')} seguidores
-              </p>
-            )}
+            <p className={styles.artistFollowers}>
+              {artist.followers && `${artist.followers.total.toLocaleString('pt-BR')} seguidores`}
+            </p>
           </div>
         </header>
       )}
 
+      {query.isPending && !query.error && <AlbumsSkeleton />}
       <div className={styles.albumsList}>
         {albums.map((album) => (
           <a

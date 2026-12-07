@@ -63,7 +63,9 @@ it.each(resources)(
     })
 
     await renderList(resource)
-    expect(screen.getByRole('status')).toHaveTextContent(/Carregando/)
+    screen.getAllByRole('status').forEach((status) => {
+      expect(status).toHaveTextContent(/Carregando/)
+    })
     expect(screen.queryByText(empty)).not.toBeInTheDocument()
     await act(async () => finish(response({ items: [], next: null })))
     await screen.findByText(empty)
@@ -152,5 +154,50 @@ it.each(resources)(
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Carregar mais/ })).not.toBeInTheDocument()
     expect(offsets).toEqual(['0', '20', '20'])
+  }
+)
+
+it.each(resources)(
+  'keeps cached $resource content visible during a background refresh',
+  async ({ resource, path }) => {
+    let requests = 0
+    let finish!: (value: Response) => void
+
+    vi.mocked(fetch).mockImplementation(async (input) => {
+      if (new URL(String(input)).pathname !== path) {
+        return response({ id: 'artist1', name: 'Artist header' })
+      }
+
+      if (++requests === 2) {
+        return new Promise((resolve) => {
+          finish = resolve
+        })
+      }
+
+      return response({
+        items: [{ id: 'one', name: 'Cached row', release_date: '2024-01-01' }],
+        next: null
+      })
+    })
+    await renderList(resource)
+    await screen.findByText('Cached row')
+    await act(async () => {
+      void client.invalidateQueries({
+        predicate: (query) =>
+          ['top-artists', 'playlists', 'artist-albums'].includes(String(query.queryKey[0]))
+      })
+    })
+    expect(screen.getByText('Cached row')).toBeInTheDocument()
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    await act(async () =>
+      finish(
+        response({
+          items: [{ id: 'two', name: 'Updated row', release_date: '2024-01-01' }],
+          next: null
+        })
+      )
+    )
+    await screen.findByText('Updated row')
+    expect(screen.queryByText('Cached row')).not.toBeInTheDocument()
   }
 )

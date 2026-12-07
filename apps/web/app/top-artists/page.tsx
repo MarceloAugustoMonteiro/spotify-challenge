@@ -1,4 +1,5 @@
 'use client'
+import TopArtistsSkeleton from './TopArtistsSkeleton'
 import LoadingSpinner from '../../components/LoadingSpinner'
 import AuthFeedback from '../../components/AuthFeedback'
 import React from 'react'
@@ -33,11 +34,7 @@ export default function TopArtists() {
   }
 
   if (authLoading) {
-    return (
-      <div className={styles.container}>
-        <LoadingSpinner />
-      </div>
-    )
+    return <TopArtistsSkeleton page />
   }
 
   if (!isAuthenticated) {
@@ -58,7 +55,7 @@ export default function TopArtists() {
           fetching={loading}
         />
       )}
-      {query.isPending && !query.error && <LoadingSpinner label="Carregando artistas..." />}
+      {query.isPending && !query.error && <TopArtistsSkeleton />}
       <div className={styles.artistsList}>
         {items.map((artist) => (
           <Link

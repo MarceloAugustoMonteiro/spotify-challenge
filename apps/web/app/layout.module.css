@@ -10,16 +10,6 @@
   min-height: 100vh;
 }
 
-.loadingContainer {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 100vh;
-  background-color: #090707;
-  color: #ffffff;
-  font-family: 'DM Sans', sans-serif;
-}
-
 @media (max-width: 1024px) {
   .mainContent {
     margin-left: 0;

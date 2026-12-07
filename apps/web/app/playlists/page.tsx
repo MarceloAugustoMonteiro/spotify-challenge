@@ -1,4 +1,5 @@
 'use client'
+import PlaylistsSkeleton from './PlaylistsSkeleton'
 import LoadingSpinner from '../../components/LoadingSpinner'
 import AuthFeedback from '../../components/AuthFeedback'
 import React, { useId, useRef, useState } from 'react'
@@ -108,11 +109,7 @@ export default function PlaylistsPage() {
   }
 
   if (authLoading) {
-    return (
-      <div className={styles.container}>
-        <LoadingSpinner />
-      </div>
-    )
+    return <PlaylistsSkeleton page />
   }
 
   if (!isAuthenticated) {
@@ -146,36 +143,38 @@ export default function PlaylistsPage() {
           fetching={loading}
         />
       )}
-      {query.isPending && !query.error && <LoadingSpinner label="Carregando playlists..." />}
-      <div className={styles.playlistsList}>
-        {playlists.map((playlist) => (
-          <a
-            key={playlist.id}
-            className={styles.playlistCard}
-            href={playlist.external_urls?.spotify}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {playlist.images?.[0] ? (
-              <img
-                src={playlist.images[0].url}
-                alt=""
-                width={64}
-                height={64}
-                className={styles.playlistImage}
-              />
-            ) : (
-              <div className={styles.playlistPlaceholder}>
-                <MusicIcon />
+      {query.isPending && !query.error && <PlaylistsSkeleton />}
+      {!query.isPending && (
+        <div className={styles.playlistsList}>
+          {playlists.map((playlist) => (
+            <a
+              key={playlist.id}
+              className={styles.playlistCard}
+              href={playlist.external_urls?.spotify}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {playlist.images?.[0] ? (
+                <img
+                  src={playlist.images[0].url}
+                  alt=""
+                  width={64}
+                  height={64}
+                  className={styles.playlistImage}
+                />
+              ) : (
+                <div className={styles.playlistPlaceholder}>
+                  <MusicIcon />
+                </div>
+              )}
+              <div className={styles.playlistInfo}>
+                <h3 className={styles.playlistName}>{playlist.name}</h3>
+                <p className={styles.playlistOwner}>{playlist.owner?.display_name}</p>
               </div>
-            )}
-            <div className={styles.playlistInfo}>
-              <h3 className={styles.playlistName}>{playlist.name}</h3>
-              <p className={styles.playlistOwner}>{playlist.owner?.display_name}</p>
-            </div>
-          </a>
-        ))}
-      </div>
+            </a>
+          ))}
+        </div>
+      )}
 
       {playlists.length === 0 && !loading && !query.error && !query.isPending && (
         <p className={styles.emptyState}>

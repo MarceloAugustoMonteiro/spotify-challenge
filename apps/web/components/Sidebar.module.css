@@ -150,6 +150,31 @@
   }
 }
 
+.skeletonLogo {
+  width: 131px;
+  height: 40px;
+}
+
+.skeletonMenu {
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+.skeletonIcon {
+  width: 24px;
+  height: 25px;
+  flex-shrink: 0;
+}
+
+.skeletonLabel {
+  width: 96px;
+  height: 22px;
+}
+
+.skeletonItem {
+  cursor: default;
+  pointer-events: none;
+}
+
 @media (max-width: 1024px) {
   .mobileHeader {
     display: flex;

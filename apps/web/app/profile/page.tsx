@@ -1,4 +1,5 @@
 'use client'
+import ProfileSkeleton from './ProfileSkeleton'
 import LoadingSpinner from '../../components/LoadingSpinner'
 import AuthFeedback from '../../components/AuthFeedback'
 import React, { useState } from 'react'
@@ -52,11 +53,7 @@ export default function ProfilePage() {
   }
 
   if (authLoading) {
-    return (
-      <div className={styles.loadingContainer}>
-        <LoadingSpinner />
-      </div>
-    )
+    return <ProfileSkeleton />
   }
 
   if (!isAuthenticated) {
@@ -79,13 +76,18 @@ export default function ProfilePage() {
 
   return (
     <div className={styles.container}>
-      {profile.images?.[0] && (
+      {profile.images?.[0] ? (
         <img
           src={profile.images[0].url}
           alt={profile.display_name ?? 'Perfil'}
           width={128}
           height={128}
           className={styles.profileImage}
+        />
+      ) : (
+        <div
+          className={styles.profileImage}
+          aria-hidden="true"
         />
       )}
 
