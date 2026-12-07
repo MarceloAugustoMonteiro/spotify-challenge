@@ -30,6 +30,10 @@
 }
 
 .createButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 20px;
   padding: 12px 43px 11px;
   font-size: 16px;
   font-weight: 700;
@@ -69,6 +73,10 @@
 }
 
 .playlistImage {
+  display: block;
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
   border-radius: 6px;
   object-fit: cover;
 }
@@ -228,6 +236,28 @@
 .modalClose:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.skeletonName {
+  width: min(60%, 240px);
+  height: 22px;
+}
+
+.skeletonDetail {
+  width: min(40%, 160px);
+  height: 18px;
+  margin-top: 4px;
+}
+
+.skeletonAction {
+  color: transparent;
+  background-color: rgba(255, 255, 255, 0.12);
+  cursor: default;
+}
+
+.skeletonCard {
+  pointer-events: none;
+  cursor: default;
 }
 
 @media (max-width: 1024px) {
