@@ -367,13 +367,9 @@ describe('Spotify API Routes', () => {
 
   describe('POST /api/playlists', () => {
     it('should create a new playlist', async () => {
-      vi.mocked(axios.get).mockResolvedValueOnce({
-        data: createMockUser()
-      } as any)
-
       vi.mocked(axios.post).mockResolvedValueOnce({
         data: createMockPlaylist()
-      } as any)
+      })
 
       const token = createValidToken()
       const response = await request(app)
@@ -388,19 +384,23 @@ describe('Spotify API Routes', () => {
       expect(response.status).toBe(201)
       expect(response.body.id).toBe(TEST_PLAYLIST_ID)
       expect(response.body.name).toBe('New Playlist')
-      expect(axios.post).toHaveBeenCalledWith(
-        `${SPOTIFY_API_BASE_URL}/users/${TEST_USER_ID}/playlists`,
+      expect(axios.get).not.toHaveBeenCalled()
+      expect(axios.post).toHaveBeenCalledExactlyOnceWith(
+        `${SPOTIFY_API_BASE_URL}/me/playlists`,
         expect.objectContaining({
           name: 'New Playlist',
           description: 'Test description',
           public: false
         }),
-        expect.any(Object)
+        {
+          headers: { Authorization: `Bearer ${MOCK_ACCESS_TOKEN}` },
+          timeout: 10000
+        }
       )
     })
 
     it('should return 500 when playlist creation fails', async () => {
-      vi.mocked(axios.get).mockRejectedValueOnce(new Error('API Error'))
+      vi.mocked(axios.post).mockRejectedValueOnce(new Error('API Error'))
 
       const token = createValidToken()
       const response = await request(app)
@@ -410,22 +410,22 @@ describe('Spotify API Routes', () => {
 
       expect(response.status).toBe(500)
       expect(response.body).toEqual({ error: 'internal_error' })
+      expect(axios.get).not.toHaveBeenCalled()
+      expect(axios.post).toHaveBeenCalledTimes(1)
     })
 
     it('should return 401 when not authenticated', async () => {
       const response = await request(app).post('/api/playlists').send({ name: 'New Playlist' })
 
       expect(response.status).toBe(401)
+      expect(axios.get).not.toHaveBeenCalled()
+      expect(axios.post).not.toHaveBeenCalled()
     })
 
     it('should pass a valid name containing special characters as text', async () => {
-      vi.mocked(axios.get).mockResolvedValueOnce({
-        data: createMockUser()
-      } as any)
-
       vi.mocked(axios.post).mockResolvedValueOnce({
         data: createMockPlaylist({ name: 'Test <script>alert("xss")</script>' })
-      } as any)
+      })
 
       const token = createValidToken()
       const response = await request(app)
@@ -440,13 +440,9 @@ describe('Spotify API Routes', () => {
     })
 
     it('should create public playlist when isPublic is true', async () => {
-      vi.mocked(axios.get).mockResolvedValueOnce({
-        data: createMockUser()
-      } as any)
-
       vi.mocked(axios.post).mockResolvedValueOnce({
         data: createMockPlaylist({ public: true })
-      } as any)
+      })
 
       const token = createValidToken()
       const response = await request(app)
