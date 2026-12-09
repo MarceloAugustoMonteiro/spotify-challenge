@@ -130,7 +130,7 @@ it('renews before a playlist POST and sends that POST only once', async () => {
     .spyOn(authService, 'refreshAccessToken')
     .mockResolvedValue({ access_token: 'renewed', expires_in: 3600 })
 
-  vi.spyOn(axios, 'get').mockResolvedValue({ data: { id: 'user' } })
+  const get = vi.spyOn(axios, 'get')
   const post = vi.spyOn(axios, 'post').mockResolvedValue({ data: { id: 'playlist' } })
   const response = await request(createApp())
     .post('/api/playlists')
@@ -139,9 +139,10 @@ it('renews before a playlist POST and sends that POST only once', async () => {
 
   expect(response.status).toBe(201)
   expect(refresh).toHaveBeenCalledTimes(1)
+  expect(get).not.toHaveBeenCalled()
   expect(post).toHaveBeenCalledTimes(1)
   expect(post).toHaveBeenCalledWith(
-    expect.any(String),
+    'https://api.spotify.com/v1/me/playlists',
     expect.any(Object),
     expect.objectContaining({ headers: { Authorization: 'Bearer renewed' } })
   )

@@ -94,10 +94,9 @@ spotifyRouter.get('/playlists', async (req, res) => {
 
 spotifyRouter.post('/playlists', async (req, res) => {
   const { name, description, isPublic } = playlistBody.parse(req.body)
-  const user = await spotifyService.getUserProfile(res.locals.accessToken)
 
   res.status(201).json(
-    await spotifyService.createPlaylist(res.locals.accessToken, user.id, {
+    await spotifyService.createPlaylist(res.locals.accessToken, {
       name,
       description,
       public: isPublic

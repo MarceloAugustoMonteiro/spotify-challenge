@@ -98,7 +98,6 @@ export class SpotifyService {
 
   async createPlaylist(
     accessToken: string,
-    userId: string,
     playlistData: {
       name: string
       description?: string
@@ -106,7 +105,7 @@ export class SpotifyService {
     }
   ) {
     const { data } = await spotifyClient.post<SpotifyPlaylist>(
-      `${SPOTIFY_API_BASE_URL}/users/${userId}/playlists`,
+      `${SPOTIFY_API_BASE_URL}/me/playlists`,
       {
         name: playlistData.name,
         description: playlistData.description,
