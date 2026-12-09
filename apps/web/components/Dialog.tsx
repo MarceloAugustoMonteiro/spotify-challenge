@@ -11,6 +11,7 @@ interface DialogProps {
   dismissible?: boolean
   initialFocusRef?: RefObject<HTMLElement | null>
   returnFocusRef?: RefObject<HTMLElement | null>
+  fallbackReturnFocusRef?: RefObject<HTMLElement | null>
 }
 
 export default function Dialog({
@@ -21,7 +22,8 @@ export default function Dialog({
   className,
   dismissible = true,
   initialFocusRef,
-  returnFocusRef
+  returnFocusRef,
+  fallbackReturnFocusRef
 }: DialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
 
@@ -30,6 +32,7 @@ export default function Dialog({
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
 
     const returnTarget = returnFocusRef?.current ?? previous
+    const fallbackTarget = fallbackReturnFocusRef?.current
 
     dialog.showModal()
     initialFocusRef?.current?.focus()
@@ -37,11 +40,13 @@ export default function Dialog({
     return () => {
       dialog.close()
 
-      if (returnTarget?.isConnected) {
-        returnTarget.focus()
+      const focusTarget = returnTarget?.isConnected ? returnTarget : fallbackTarget
+
+      if (focusTarget?.isConnected) {
+        focusTarget.focus()
       }
     }
-  }, [initialFocusRef, returnFocusRef])
+  }, [initialFocusRef, returnFocusRef, fallbackReturnFocusRef])
 
   return (
     <dialog

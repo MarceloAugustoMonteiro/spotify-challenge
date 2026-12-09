@@ -11,3 +11,5 @@ export { PwaIcon } from './PwaIcon'
 export { MusicIcon } from './MusicIcon'
 
 export { ArrowLeftIcon } from './ArrowLeftIcon'
+
+export { TrashIcon } from './TrashIcon'

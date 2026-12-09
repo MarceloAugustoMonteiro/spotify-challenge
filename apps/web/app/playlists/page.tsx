@@ -1,5 +1,6 @@
 'use client'
 import PlaylistsSkeleton from './PlaylistsSkeleton'
+import RemovePlaylistDialog from './RemovePlaylistDialog'
 import LoadingSpinner from '../../components/LoadingSpinner'
 import AuthFeedback from '../../components/AuthFeedback'
 import React, { useId, useRef, useState } from 'react'
@@ -8,9 +9,9 @@ import Modal from '../../components/Modal'
 import Dialog from '../../components/Dialog'
 import { useModal } from '../../hooks/useModal'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { usePlaylists } from '../../hooks/useSpotify'
+import { usePlaylists, type Playlist } from '../../hooks/useSpotify'
 import QueryFeedback from '../../components/QueryFeedback'
-import { MusicIcon } from '../../components/icons'
+import { MusicIcon, TrashIcon } from '../../components/icons'
 import styles from './page.module.css'
 
 const API = process.env.NEXT_PUBLIC_API_BASE_URL!
@@ -31,9 +32,12 @@ export default function PlaylistsPage() {
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [newPlaylistName, setNewPlaylistName] = useState('')
   const [nameInvalid, setNameInvalid] = useState(false)
+  const [selectedPlaylist, setSelectedPlaylist] = useState<Playlist | null>(null)
+  const [removalNotice, setRemovalNotice] = useState('')
   const { modalState, showSuccess, showError, closeModal } = useModal()
   const submitting = useRef(false)
   const createButtonRef = useRef<HTMLButtonElement>(null)
+  const removalButtonRef = useRef<HTMLButtonElement | null>(null)
   const nameRef = useRef<HTMLInputElement>(null)
   const titleId = useId()
   const descriptionId = useId()
@@ -136,6 +140,14 @@ export default function PlaylistsPage() {
         </button>
       </header>
 
+      <p
+        aria-live="polite"
+        role={removalNotice ? 'status' : undefined}
+        className={styles.removalNotice}
+      >
+        {removalNotice}
+      </p>
+
       {query.error && (
         <QueryFeedback
           error={query.error}
@@ -147,31 +159,48 @@ export default function PlaylistsPage() {
       {!query.isPending && (
         <div className={styles.playlistsList}>
           {playlists.map((playlist) => (
-            <a
+            <div
               key={playlist.id}
               className={styles.playlistCard}
-              href={playlist.external_urls?.spotify}
-              target="_blank"
-              rel="noopener noreferrer"
             >
-              {playlist.images?.[0] ? (
-                <img
-                  src={playlist.images[0].url}
-                  alt=""
-                  width={64}
-                  height={64}
-                  className={styles.playlistImage}
-                />
-              ) : (
-                <div className={styles.playlistPlaceholder}>
-                  <MusicIcon />
+              <a
+                className={styles.playlistLink}
+                href={playlist.external_urls?.spotify}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {playlist.images?.[0] ? (
+                  <img
+                    src={playlist.images[0].url}
+                    alt=""
+                    width={64}
+                    height={64}
+                    className={styles.playlistImage}
+                  />
+                ) : (
+                  <div className={styles.playlistPlaceholder}>
+                    <MusicIcon />
+                  </div>
+                )}
+                <div className={styles.playlistInfo}>
+                  <h3 className={styles.playlistName}>{playlist.name}</h3>
+                  <p className={styles.playlistOwner}>{playlist.owner?.display_name}</p>
                 </div>
-              )}
-              <div className={styles.playlistInfo}>
-                <h3 className={styles.playlistName}>{playlist.name}</h3>
-                <p className={styles.playlistOwner}>{playlist.owner?.display_name}</p>
-              </div>
-            </a>
+              </a>
+              <button
+                className={styles.removeButton}
+                aria-label={`Remover ${playlist.name} da biblioteca`}
+                title="Remover da biblioteca"
+                disabled={creation.isPending || Boolean(selectedPlaylist)}
+                onClick={(event) => {
+                  removalButtonRef.current = event.currentTarget
+                  setRemovalNotice('')
+                  setSelectedPlaylist(playlist)
+                }}
+              >
+                <TrashIcon />
+              </button>
+            </div>
           ))}
         </div>
       )}
@@ -284,6 +313,20 @@ export default function PlaylistsPage() {
             </button>
           </form>
         </Dialog>
+      )}
+
+      {selectedPlaylist && (
+        <RemovePlaylistDialog
+          playlist={selectedPlaylist}
+          identity={identity}
+          returnFocusRef={removalButtonRef}
+          fallbackReturnFocusRef={createButtonRef}
+          onClose={() => setSelectedPlaylist(null)}
+          onRemoved={() => {
+            setSelectedPlaylist(null)
+            setRemovalNotice('Playlist removida da sua biblioteca.')
+          }}
+        />
       )}
 
       <Modal
