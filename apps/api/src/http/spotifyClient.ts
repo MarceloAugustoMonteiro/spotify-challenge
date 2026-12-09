@@ -8,5 +8,8 @@ export const spotifyClient = {
   },
   post<T>(url: string, body: unknown, config: AxiosRequestConfig) {
     return axios.post<T>(url, body, { ...config, timeout: SPOTIFY_TIMEOUT_MS })
+  },
+  delete(url: string, config: AxiosRequestConfig) {
+    return axios.delete<void>(url, { ...config, timeout: SPOTIFY_TIMEOUT_MS })
   }
 }

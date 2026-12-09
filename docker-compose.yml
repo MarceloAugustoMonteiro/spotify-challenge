@@ -13,7 +13,7 @@ services:
     volumes:
       - ./apps/api/src:/app/src
       - ./apps/api/package.json:/app/package.json
-    command: npx tsx src/index.ts
+    command: npx tsx watch src/index.ts
 
   web:
     build:

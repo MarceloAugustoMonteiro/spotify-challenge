@@ -10,10 +10,13 @@ export class AuthError extends Error {
   }
 }
 
-export async function read<T>(
+async function request<T>(path: string, method: 'GET', signal: AbortSignal): Promise<T>
+async function request(path: string, method: 'DELETE', signal: AbortSignal): Promise<void>
+async function request<T>(
   path: string,
-  signal: AbortSignal = new AbortController().signal
-): Promise<T> {
+  method: 'GET' | 'DELETE',
+  signal: AbortSignal
+): Promise<T | void> {
   const controller = new AbortController()
   const abort = () => controller.abort()
 
@@ -27,13 +30,14 @@ export async function read<T>(
 
   try {
     const response = await fetch(`${API}${path}`, {
+      method,
       credentials: 'include',
       cache: 'no-store',
       signal: controller.signal
     })
 
     if (response.ok) {
-      return await response.json()
+      return method === 'DELETE' ? undefined : await response.json()
     }
 
     const body = await response.json().catch(() => ({}))
@@ -46,9 +50,11 @@ export async function read<T>(
           : 'O Spotify não autorizou o acesso deste aplicativo à sua conta. Verifique as permissões e os usuários autorizados do aplicativo.'
         : response.status === 429
           ? 'O limite de consultas ao Spotify foi atingido. Aguarde antes de tentar novamente.'
-          : path === '/auth/session' || path === '/api/me'
-            ? 'Não foi possível verificar sua sessão agora. Verifique sua conexão e tente novamente.'
-            : 'Não foi possível carregar os dados. Verifique sua conexão e tente novamente.'
+          : method === 'DELETE'
+            ? 'Não foi possível confirmar a remoção. Verifique sua biblioteca no Spotify antes de tentar novamente.'
+            : path === '/auth/session' || path === '/api/me'
+              ? 'Não foi possível verificar sua sessão agora. Verifique sua conexão e tente novamente.'
+              : 'Não foi possível carregar os dados. Verifique sua conexão e tente novamente.'
 
     throw new AuthError(
       response.status,
@@ -59,4 +65,15 @@ export async function read<T>(
     clearTimeout(timer)
     signal.removeEventListener('abort', abort)
   }
+}
+
+export function read<T>(
+  path: string,
+  signal: AbortSignal = new AbortController().signal
+): Promise<T> {
+  return request<T>(path, 'GET', signal)
+}
+
+export function remove(path: string): Promise<void> {
+  return request(path, 'DELETE', new AbortController().signal)
 }
