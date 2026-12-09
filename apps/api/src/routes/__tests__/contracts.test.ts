@@ -60,21 +60,32 @@ describe('API input boundaries', () => {
     expect((await request(createApp()).get(path).set('Cookie', cookie())).status).toBe(400)
     expect(get).not.toHaveBeenCalled()
   })
-  it('normalizes a playlist name and keeps false public flag', async () => {
-    vi.spyOn(axios, 'get').mockResolvedValue({ data: { id: 'user123' } })
-    const post = vi.spyOn(axios, 'post').mockResolvedValue({ data: { id: 'playlist123' } })
-    const response = await request(createApp())
-      .post('/api/playlists')
-      .set('Cookie', cookie())
-      .send({ name: '  Study  ', isPublic: false })
+  it.each([false, true, undefined])(
+    'creates a playlist with isPublic=%s without fetching the profile',
+    async (isPublic) => {
+      const get = vi.spyOn(axios, 'get')
+      const playlist = {
+        id: 'playlist123',
+        name: 'Study',
+        description: 'Study music',
+        public: isPublic ?? false
+      }
+      const post = vi.spyOn(axios, 'post').mockResolvedValue({ data: playlist })
+      const response = await request(createApp())
+        .post('/api/playlists')
+        .set('Cookie', cookie())
+        .send({ name: '  Study  ', description: 'Study music', isPublic })
 
-    expect(response.status).toBe(201)
-    expect(post).toHaveBeenCalledWith(
-      expect.any(String),
-      expect.objectContaining({ name: 'Study', public: false }),
-      expect.objectContaining({ timeout: 10000 })
-    )
-  })
+      expect(response.status).toBe(201)
+      expect(response.body).toEqual(playlist)
+      expect(get).not.toHaveBeenCalled()
+      expect(post).toHaveBeenCalledExactlyOnceWith(
+        'https://api.spotify.com/v1/me/playlists',
+        { name: 'Study', description: 'Study music', public: isPublic ?? false },
+        { headers: { Authorization: 'Bearer access' }, timeout: 10000 }
+      )
+    }
+  )
   it('handles malformed JSON with a safe error body', async () => {
     const response = await request(createApp())
       .post('/api/playlists')
@@ -133,7 +144,7 @@ describe('Spotify failure contract', () => {
     }
   )
   it('returns forbidden for a blocked mutation without retrying the POST', async () => {
-    vi.spyOn(axios, 'get').mockResolvedValue({ data: { id: 'user' } })
+    const get = vi.spyOn(axios, 'get')
     const config = { headers: new AxiosHeaders() }
     const post = vi.spyOn(axios, 'post').mockRejectedValue(
       new AxiosError(
@@ -157,6 +168,7 @@ describe('Spotify failure contract', () => {
 
     expect(response.body).toEqual({ error: 'spotify_owner_premium_required' })
     expect(response.status).toBe(403)
+    expect(get).not.toHaveBeenCalled()
     expect(post).toHaveBeenCalledTimes(1)
   })
 })
