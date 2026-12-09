@@ -89,6 +89,13 @@ export class SpotifyService {
     return data
   }
 
+  async removePlaylistFromLibrary(accessToken: string, playlistId: string) {
+    await spotifyClient.delete(`${SPOTIFY_API_BASE_URL}/me/library`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      params: { uris: `spotify:playlist:${playlistId}` }
+    })
+  }
+
   async createPlaylist(
     accessToken: string,
     userId: string,

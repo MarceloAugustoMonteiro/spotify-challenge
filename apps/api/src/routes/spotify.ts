@@ -35,7 +35,7 @@ const albumQuery = pagination.extend({
     .default('album,single')
 })
 
-const artistParams = z.object({
+const spotifyIdParams = z.object({
   id: z
     .string()
     .regex(/^[a-zA-Z0-9]+$/)
@@ -68,13 +68,13 @@ spotifyRouter.get('/top-artists', async (req, res) => {
 })
 
 spotifyRouter.get('/artists/:id', async (req, res) => {
-  const { id } = artistParams.parse(req.params)
+  const { id } = spotifyIdParams.parse(req.params)
 
   res.json(await spotifyService.getArtist(res.locals.accessToken, id))
 })
 
 spotifyRouter.get('/artists/:id/albums', async (req, res) => {
-  const { id } = artistParams.parse(req.params)
+  const { id } = spotifyIdParams.parse(req.params)
   const { limit, offset, include_groups } = albumQuery.parse(req.query)
 
   res.json(
@@ -103,6 +103,13 @@ spotifyRouter.post('/playlists', async (req, res) => {
       public: isPublic
     })
   )
+})
+
+spotifyRouter.delete('/playlists/:id', async (req, res) => {
+  const { id } = spotifyIdParams.parse(req.params)
+
+  await spotifyService.removePlaylistFromLibrary(res.locals.accessToken, id)
+  res.status(204).end()
 })
 
 const invalidateSession: ErrorRequestHandler = (error, req, res, next) => {
