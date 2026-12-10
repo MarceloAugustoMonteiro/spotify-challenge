@@ -2,164 +2,203 @@
 
 [![CI](https://github.com/MarceloAugustoMonteiro/spotify-challenge/actions/workflows/ci.yml/badge.svg)](https://github.com/MarceloAugustoMonteiro/spotify-challenge/actions/workflows/ci.yml)
 
-Objetivo: criar uma aplicação integrada à **API do Spotify**, permitindo autenticação do usuário e visualização dos seus artistas e álbuns favoritos.
+A full-stack application integrated with the Spotify Web API. Users can sign in with Spotify, browse their top artists and artist albums, and manage their playlist library.
 
----
+The Next.js frontend communicates with an Express API that manages OAuth authentication, sessions, and Spotify requests. The application includes client-side query caching and automated tests. The interface is in Brazilian Portuguese.
 
-## Tecnologias Utilizadas
+## Features
 
-### Front-end
-- [Next.js 15](https://nextjs.org/) — Framework React moderno
-- [React Query (TanStack)](https://tanstack.com/query) — Gerenciamento de cache e requisições
-- [TypeScript](https://www.typescriptlang.org/) — Tipagem estática e segurança de código
-- [CSS Modules](https://nextjs.org/docs/basic-features/built-in-css-support) — Estilização isolada por componente
-- [Vitest](https://vitest.dev/) e [Testing Library](https://testing-library.com/) — Testes unitários
-- [ESLint](https://eslint.org/) — Padronização e lint de código
+- Spotify sign-in, session renewal, profile display, and logout.
+- Top artists and artist albums with incremental pagination through a **Load more** button.
+- Playlist listing, public playlist creation, and removal from the signed-in user's library.
+- Responsive navigation, loading skeletons, and confirmation dialogs with keyboard focus management.
+- Feedback for authentication failures, unavailable requests, Spotify access restrictions, and rate limits.
 
-### Back-end
-- [Node.js 20](https://nodejs.org/)
-- [Express](https://expressjs.com/)
-- [Axios](https://axios-http.com/)
-- [JWT](https://jwt.io/) — Autenticação segura via token
-- [CORS & Cookie Parser](https://www.npmjs.com/package/cors)
+Playlist removal follows [Spotify's library behavior](https://developer.spotify.com/personal/documentation/web-api/concepts/playlists#there-is-no-delete): it removes the playlist from the current user's library; other followers retain access.
 
-### Infra
-- [Render.com](https://render.com/) — Deploy contínuo (API + Web)
-- [Docker Compose](https://docs.docker.com/compose/) — Ambiente de desenvolvimento local
-- [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) — Integração OAuth
+## Tech Stack
 
----
+| Area                     | Technologies                                                                                                         |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| Frontend                 | Next.js 15 App Router, React 19, TypeScript 5, TanStack Query 5, CSS Modules                                         |
+| Backend                  | Node.js 20, Express 5, TypeScript 5, Axios, Zod 4, JWT session cookies                                               |
+| Development and delivery | pnpm 9.12.0 workspaces, Docker Compose, Vitest, Testing Library, Supertest, ESLint, Prettier, GitHub Actions, Render |
 
-## Arquitetura
+## Architecture
 
-Monorepo com **PNPM Workspaces**, dividido em duas aplicações independentes, mas interligadas:
+The repository contains two pnpm workspaces:
 
+```text
+apps/
+├── api/
+│   └── src/
+│       ├── config/       # Environment validation
+│       ├── http/         # Spotify HTTP client and error handling
+│       ├── middleware/   # Session authentication
+│       ├── routes/       # Internal HTTP endpoints
+│       ├── services/     # Spotify integration and OAuth state validation
+│       └── session/      # Session storage, token renewal, and cookies
+└── web/
+    ├── app/             # Pages, page-specific components, and styles
+    ├── components/      # Shared UI components and SVG icons
+    ├── hooks/           # Authentication and resource queries
+    ├── providers/       # Shared query client
+    └── utils/           # API request helpers
 ```
-spotify-challenge/
-├── apps/
-│   ├── api/         # Back-end (Express + TS)
-│   └── web/         # Front-end (Next.js + React Query)
-└── pnpm-workspace.yaml
-```
 
-### Organização da API
-- `/services` → Regras de negócio separadas (`AuthService`, `SpotifyService`)
-- `/routes` → Definição das rotas REST (`/auth`, `/api`)
+The browser calls the Express API with cookies. The API validates requests, resolves the user's session, and calls Spotify using credentials held on the server. Resource data is fetched by client components through TanStack Query.
 
-### Organização do Front-end
-- `/app` → Estrutura de rotas Next.js (SSR)
-- `/components` → Componentes reutilizáveis (`Sidebar`, `Modal`)
-- `/hooks` → Hooks customizados (`useAuth`, `useRequireAuth`, `useOnlineStatus`)
-- `/providers` → Providers globais (`ReactQueryProvider`)
-- `/styles` → CSS Modules
+Sign-in uses the Authorization Code flow with a browser-bound, single-use OAuth `state` valid for ten minutes. A signed HttpOnly cookie identifies a server-side session; Spotify access and refresh tokens are not included in the cookie or returned to the frontend. Sessions last up to 24 hours, and access tokens are renewed before protected requests when necessary.
 
----
+Resource queries are keyed by session identity and remain fresh for five minutes. Logout clears cached user data. Playlist changes restart pagination to account for shifted offsets, and playlist mutations are not retried automatically.
 
-## Padrões Arquiteturais
+## Getting Started
 
-- **Single Responsibility Principle** — cada camada possui uma responsabilidade única
-- **Hooks reutilizáveis** — abstraem lógicas de autenticação, modal e status de rede
-- **Service Layer Pattern** — separação entre lógica de negócio e rotas Express
+Manual development uses Node.js 20 and pnpm 9.12.0, matching CI. Docker development uses Docker Engine with Compose v2.
 
----
-
-## Testes
-
-- **Backend:** `vitest run` + `supertest`
-- **Frontend:** `@testing-library/react` + `vitest`
-- **Abrangência:** `Modal`, `Sidebar`, `useAuth`, `useRequireAuth`, `useModal`, `AuthService`, `SpotifyService`
+### Configure the project
 
 ```bash
-pnpm test
-```
-
----
-
-## Executando o Projeto Localmente
-
-### Pré-requisitos
-
-- Node 20
-- PNPM (`corepack enable && corepack prepare pnpm@latest --activate`)
-- Conta Spotify Developer com app configurado
-
-### Instalação e Configuração
-
-```bash
-# 1. Clone o repositório
 git clone https://github.com/MarceloAugustoMonteiro/spotify-challenge.git
 cd spotify-challenge
-
-# 2. Instale as dependências
-pnpm install
-
-# 3. Configure o ambiente
 cp .env.example .env
-# Preencha com suas chaves do Spotify:
-# SPOTIFY_CLIENT_ID
-# SPOTIFY_CLIENT_SECRET
-# SPOTIFY_REDIRECT_URI
 ```
 
-### Iniciando a Aplicação
+Edit `.env` using the [environment variables](#environment-variables) below. Replace the example Spotify credentials and `JWT_SECRET` before starting the application. Keep these files out of version control.
 
-**Opção 1: Com Docker (recomendado)**
+In the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard):
+
+1. Create or select an application with Web API access and copy its client ID and client secret into `.env`.
+2. Register `http://127.0.0.1:3001/auth/callback` as a redirect URI. It must exactly match `SPOTIFY_REDIRECT_URI`.
+3. Add any additional test accounts through the app's **User Management** page.
+
+For [Personal access](https://developer.spotify.com/personal/documentation/web-api/concepts/access-tiers), Spotify requires an active Premium subscription on the app owner's account and restricts access to the owner and allowlisted users. Publishing the frontend does not remove these restrictions.
+
+Use `127.0.0.1` consistently for local development. Spotify permits HTTP for explicit loopback IP addresses but does not accept `localhost` as a [redirect URI](https://developer.spotify.com/personal/documentation/web-api/concepts/redirect_uri).
+
+### Run with Docker
+
+From the repository root:
+
 ```bash
-docker-compose up --build
+docker compose up --build
 ```
 
-**Opção 2: Manualmente**
+Compose passes the root `.env` to both services and mounts the development source directories. The API runs with `tsx watch`; the web app runs with `next dev`.
+
+### Run without Docker
+
+Install the pinned package manager and workspace dependencies from the repository root:
+
+```bash
+corepack enable
+corepack prepare pnpm@9.12.0 --activate
+pnpm install --frozen-lockfile
+cp .env apps/api/.env
+```
+
+The API loads `apps/api/.env` when started through its workspace script. Create `apps/web/.env.local` with only the frontend configuration:
+
+```dotenv
+NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:3001
+CORS_ORIGIN=http://127.0.0.1:3000
+```
+
+Run the API in one terminal, from the repository root:
+
 ```bash
 pnpm --filter api dev
+```
+
+Run the frontend in a second terminal, also from the repository root:
+
+```bash
 pnpm --filter web dev
 ```
 
-### Acessar a Aplicação
+Open the application at [http://127.0.0.1:3000](http://127.0.0.1:3000). The API health endpoint is [http://127.0.0.1:3001/health](http://127.0.0.1:3001/health) and returns `{"ok":true}`.
 
-- **Frontend:** http://localhost:3000
-- **Backend:** http://localhost:3001
+## Environment Variables
 
----
+| Variable                   | Consumer                   | Purpose and local value                                                                                                     |
+| -------------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `SPOTIFY_CLIENT_ID`        | API                        | Client ID from your Spotify application.                                                                                    |
+| `SPOTIFY_CLIENT_SECRET`    | API                        | Client secret from your Spotify application; keep it on the server.                                                         |
+| `SPOTIFY_REDIRECT_URI`     | API                        | OAuth callback: `http://127.0.0.1:3001/auth/callback`.                                                                      |
+| `JWT_SECRET`               | API                        | Random signing key for session cookies; production requires at least 32 characters.                                         |
+| `COOKIE_NAME`              | API                        | Session cookie name; defaults to `sp_session`.                                                                              |
+| `PORT`                     | API                        | Listening port; defaults to `3001`. Keep the default for the provided Compose port mapping.                                 |
+| `CORS_ORIGIN`              | API; Next.js configuration | Frontend origin and post-login destination: `http://127.0.0.1:3000`. Also used to configure the local `localhost` redirect. |
+| `NEXT_PUBLIC_API_BASE_URL` | Web                        | Browser-facing API URL: `http://127.0.0.1:3001`. Embedded in production frontend builds.                                    |
+| `NODE_ENV`                 | API and Web                | Runtime mode; `production` enables Secure API session cookies with `SameSite=None`.                                         |
 
-## Deploy
+The API reads `PORT`; the `API_PORT` and `COOKIE_DOMAIN` entries currently present in [.env.example](.env.example) are not consumed by the application.
 
-Hospedado gratuitamente no Render.com
+To generate a signing key locally:
 
-| Serviço | URL |
-|---------|-----|
-| Frontend (Next.js) | https://spotify-challenge-web.onrender.com |
-| Backend (API Express) | https://spotify-challenge-api.onrender.com |
+```bash
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
 
----
+## Available Scripts
 
-## Requisitos
+Run these commands from the repository root. The scripts are defined in [package.json](package.json) and the [API](apps/api/package.json) and [web](apps/web/package.json) workspace manifests.
 
-- [✓] Segmentação de commits
-- [✓] Lint
-- [✓] Autenticação via Spotify
-- [✓] Listar artistas
-- [✓] Listar álbuns
-- [✓] Paginação (scroll infinito)
-- [✓] Testes unitários
-- [✓] Deploy completo
+| Command                 | Purpose                                               |
+| ----------------------- | ----------------------------------------------------- |
+| `pnpm dev`              | Start the Docker Compose development environment.     |
+| `pnpm --filter api dev` | Start the API with source watching.                   |
+| `pnpm --filter web dev` | Start the Next.js development server.                 |
+| `pnpm build`            | Build both applications.                              |
+| `pnpm lint`             | Check formatting and run both application linters.    |
+| `pnpm test`             | Run both test suites once.                            |
+| `pnpm format`           | Format the configured source and configuration files. |
+| `pnpm lint:fix`         | Apply formatting and automatic lint fixes.            |
 
-### Bônus
+## API Overview
 
-- [✓] Responsividade
-- [✓] CI/CD
+These are the project's internal endpoints on the Express API, not Spotify Web API URLs. Authenticated endpoints use the HttpOnly session cookie; browser requests must include credentials.
 
----
+| Method   | Path                      | Authentication    | Behavior                                                                               |
+| -------- | ------------------------- | ----------------- | -------------------------------------------------------------------------------------- |
+| `GET`    | `/health`                 | None              | Application health response.                                                           |
+| `GET`    | `/auth/login`             | None              | Start Spotify authorization.                                                           |
+| `GET`    | `/auth/callback`          | Valid OAuth state | Validate the callback, exchange the code, and establish a session.                     |
+| `GET`    | `/auth/session`           | None              | Inspect the local session without contacting Spotify; anonymous sessions return `200`. |
+| `POST`   | `/auth/refresh`           | Session           | Renew the Spotify access token.                                                        |
+| `POST`   | `/auth/logout`            | Optional          | Revoke the local session and clear its cookie.                                         |
+| `GET`    | `/api/me`                 | Session           | Read the Spotify profile.                                                              |
+| `GET`    | `/api/top-artists`        | Session           | List the user's top artists.                                                           |
+| `GET`    | `/api/artists/:id`        | Session           | Read an artist's details.                                                              |
+| `GET`    | `/api/artists/:id/albums` | Session           | List an artist's albums and singles.                                                   |
+| `GET`    | `/api/playlists`          | Session           | List the user's playlists.                                                             |
+| `POST`   | `/api/playlists`          | Session           | Create a playlist; returns `201` with the Spotify response.                            |
+| `DELETE` | `/api/playlists/:id`      | Session           | Remove a playlist from the user's library; returns `204`.                              |
 
-## Decisões Técnicas
+List endpoints accept `limit` and `offset`, defaulting to `20` and `0`; the maximum limit is `50`. Playlist creation accepts `name`, optional `description`, and optional `isPublic` (default `false`). The frontend explicitly creates public playlists. Creation uses Spotify's `POST /v1/me/playlists` without a profile lookup; removal uses `DELETE /v1/me/library`.
 
-**Next.js 15 + React Query:** Combinação ideal para SSR + cache inteligente.
+## Testing
 
-**Service Layer na API:** Isolou lógica de autenticação e consumo do Spotify, facilitando manutenção e testes.
+Both applications use Vitest. API tests use Supertest to exercise authentication, OAuth state validation, session expiry and renewal, input validation, and upstream error handling. Frontend tests use Testing Library to exercise navigation caching, pagination, playlist mutations, loading and error states, and keyboard interactions.
 
-**React Hooks customizados:** Melhor legibilidade e reuso de lógica entre componentes.
+Spotify responses are mocked in automated tests; a live account is needed to verify the complete sign-in and playlist flows.
 
-**TypeScript end-to-end:** Segurança de tipos entre API e Web, reduzindo bugs em tempo de compilação.
+```bash
+pnpm --filter api test
+pnpm --filter web test
+pnpm --filter web test:watch
+pnpm --filter web test:coverage
+```
 
-**Vitest + Testing Library:** Rápido, moderno e sem dependências extras desnecessárias.
+## Deployment
 
-**Render.com + Docker:** Fácil CI/CD e builds consistentes entre ambientes.
+[render.yaml](render.yaml) defines two native Node.js services built from `main`: `spotify-challenge-api` and `spotify-challenge-web`. Each application has its own build and start command; the API exposes `/health` for health checks. Docker Compose targets local development.
+
+Configure Spotify credentials, an HTTPS callback URL, and the frontend origin on the API service. Set `NEXT_PUBLIC_API_BASE_URL` on the web service before building, and register the production callback in the Spotify Dashboard. `CORS_ORIGIN` must match the frontend origin. Render supplies the API listening `PORT`.
+
+The [GitHub Actions workflow](.github/workflows/ci.yml) installs the pinned pnpm version, checks formatting and lint, runs both test suites, and builds both applications on its configured pushes and pull requests. Deployment is configured separately through the Render blueprint.
+
+## Known Limitations
+
+- Sessions and pending OAuth attempts are stored in memory. API restarts, including development reloads, require signing in again. Multiple API instances require a shared store with expiration and atomic OAuth state consumption.
+- Live data depends on Spotify's access rules, granted permissions, and [Personal account quotas and rate limits](https://developer.spotify.com/personal/documentation/web-api/concepts/rate-limits-personal).
