@@ -7,7 +7,7 @@ import { useAuth } from '../hooks/useAuth'
 import styles from '../app/layout.module.css'
 
 export default function LayoutContent({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, loading, error, status, retry, retryAfter } = useAuth()
+  const { hasSession, loading, error, status, retry, retryAfter } = useAuth()
 
   if (error) {
     return (
@@ -20,7 +20,7 @@ export default function LayoutContent({ children }: { children: React.ReactNode 
     )
   }
 
-  if (!isAuthenticated && !loading) {
+  if (!hasSession) {
     return <>{children}</>
   }
 

@@ -84,6 +84,7 @@ it('uses one Spotify read per resource during Home → Artists → Playlists →
   expect(calls.filter((path) => path === '/api/me')).toHaveLength(1)
   expect(calls.filter((path) => path === '/api/top-artists')).toHaveLength(1)
   expect(calls.filter((path) => path === '/api/playlists')).toHaveLength(1)
+  expect(calls.filter((path) => path === '/api/recently-played')).toHaveLength(1)
   client.clear()
 })
 

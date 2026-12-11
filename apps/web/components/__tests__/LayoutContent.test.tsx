@@ -11,6 +11,7 @@ const response = (data: unknown) => ({ ok: true, status: 200, json: async () => 
 let client: QueryClient
 let finishSession: (value: Response) => void
 let finishProfile: (value: Response) => void
+let finishHistory: (value: Response) => void
 
 beforeEach(() => {
   client = new QueryClient()
@@ -20,6 +21,8 @@ beforeEach(() => {
       new Promise((resolve) => {
         if (String(input).endsWith('/auth/session')) {
           finishSession = resolve
+        } else if (String(input).endsWith('/api/recently-played')) {
+          finishHistory = resolve
         } else {
           finishProfile = resolve
         }
@@ -32,38 +35,46 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-it('keeps Home empty and the menu noninteractive until authentication finishes', async () => {
+it('waits for a confirmed session before displaying the menu and for authentication before displaying the diary', async () => {
   render(
     <LayoutContent>
       <Home />
     </LayoutContent>,
     { wrapper: createWrapper(client) }
   )
-  const main = screen.getByRole('main')
-
-  expect(within(main).queryByRole('status')).not.toBeInTheDocument()
-  expect(main.textContent).toBe('')
-  expect(screen.getByRole('status')).toHaveTextContent('Carregando menu...')
+  expect(screen.queryByRole('main')).not.toBeInTheDocument()
+  expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  expect(screen.queryByText('Seu diário musical')).not.toBeInTheDocument()
   expect(screen.queryByRole('link')).not.toBeInTheDocument()
   expect(screen.queryByRole('button')).not.toBeInTheDocument()
   await act(async () => finishSession(response({ authenticated: true, identity: 'one' })))
   await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
+  const main = screen.getByRole('main')
+
   expect(within(main).queryByRole('status')).not.toBeInTheDocument()
-  expect(screen.getByRole('status')).toHaveTextContent('Carregando menu...')
+  expect(screen.queryByText('Seu diário musical')).not.toBeInTheDocument()
+  expect(screen.getByText('Carregando menu...')).toBeInTheDocument()
   await act(async () => finishProfile(response({ id: 'one', display_name: 'One' })))
   await screen.findByRole('link', { name: 'Home' })
+  await waitFor(() => expect(fetch).toHaveBeenCalledTimes(3))
+  expect(within(main).getByRole('status')).toHaveTextContent('Carregando diário musical...')
+  await act(async () => finishHistory(response({ items: [] })))
+  await screen.findByText('Seu diário ainda está em branco')
   expect(screen.queryByRole('status')).not.toBeInTheDocument()
-  expect(fetch).toHaveBeenCalledTimes(2)
+  expect(fetch).toHaveBeenCalledTimes(3)
 })
 
-it('removes the menu skeleton and shows login for an anonymous session without private API reads', async () => {
+it('never flashes the diary or menu skeleton before showing login to an anonymous visitor', async () => {
   render(
     <LayoutContent>
       <Home />
     </LayoutContent>,
     { wrapper: createWrapper(client) }
   )
-  expect(screen.getByRole('status')).toHaveTextContent('Carregando menu...')
+  expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  expect(screen.queryByText('Seu diário musical')).not.toBeInTheDocument()
+  expect(screen.queryByText('Music Diary')).not.toBeInTheDocument()
+  expect(screen.queryByRole('button')).not.toBeInTheDocument()
   await act(async () => finishSession(response({ authenticated: false })))
   await screen.findByRole('button', { name: 'Entrar' })
   expect(screen.queryByRole('status')).not.toBeInTheDocument()
@@ -78,14 +89,15 @@ it('shows one profile loading region alongside the sidebar skeleton without an i
     </LayoutContent>,
     { wrapper: createWrapper(client) }
   )
-  const main = screen.getByRole('main')
-
-  expect(within(main).getAllByRole('status')).toHaveLength(1)
-  expect(within(main).getByRole('status')).toHaveTextContent('Carregando perfil...')
+  expect(screen.getAllByRole('status')).toHaveLength(1)
+  expect(screen.getByRole('status')).toHaveTextContent('Carregando perfil...')
+  expect(screen.queryByText('Carregando menu...')).not.toBeInTheDocument()
   expect(screen.queryByText('Verificando sua sessão...')).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Sair' })).not.toBeInTheDocument()
   await act(async () => finishSession(response({ authenticated: true, identity: 'one' })))
   await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
+  const main = screen.getByRole('main')
+
   expect(within(main).getAllByRole('status')).toHaveLength(1)
   await act(async () => finishProfile(response({ id: 'one', display_name: 'One' })))
   await screen.findByRole('button', { name: 'Sair' })
