@@ -65,7 +65,8 @@ export class AuthService {
       'playlist-read-private',
       'playlist-modify-private',
       'playlist-modify-public',
-      'user-top-read'
+      'user-top-read',
+      'user-read-recently-played'
     ]
 
     const params = new URLSearchParams({

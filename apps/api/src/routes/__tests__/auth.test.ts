@@ -83,7 +83,8 @@ describe('Auth Routes', () => {
         'playlist-read-private',
         'playlist-modify-private',
         'playlist-modify-public',
-        'user-top-read'
+        'user-top-read',
+        'user-read-recently-played'
       ]
 
       requiredScopes.forEach((scope) => {
