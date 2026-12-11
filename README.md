@@ -9,6 +9,7 @@ The Next.js frontend communicates with an Express API that manages OAuth authent
 ## Features
 
 - Spotify sign-in, session renewal, profile display, and logout.
+- A Music Diary on the home page, showing up to 50 recent track plays grouped by local date, with timestamps and Spotify links.
 - Top artists and artist albums with incremental pagination through a **Load more** button.
 - Playlist listing, public playlist creation, and removal from the signed-in user's library.
 - Responsive navigation, loading skeletons, and confirmation dialogs with keyboard focus management.
@@ -51,6 +52,10 @@ The browser calls the Express API with cookies. The API validates requests, reso
 Sign-in uses the Authorization Code flow with a browser-bound, single-use OAuth `state` valid for ten minutes. A signed HttpOnly cookie identifies a server-side session; Spotify access and refresh tokens are not included in the cookie or returned to the frontend. Sessions last up to 24 hours, and access tokens are renewed before protected requests when necessary.
 
 Resource queries are keyed by session identity and remain fresh for five minutes. Logout clears cached user data. Playlist changes restart pagination to account for shifted offsets, and playlist mutations are not retried automatically.
+
+Cache settings are centralized in [queryConfig.ts](apps/web/utils/queryConfig.ts). Inactive resource data is retained for ten minutes. Session discovery has a 30-second freshness window and normally rechecks every minute without calling Spotify. The profile is cached for the session and cleared on logout, session expiry, or account changes.
+
+Listening history uses the same five-minute freshness window and can be refreshed manually. Repeated tracks are retained as separate listening events. Existing users must sign in again to grant the `user-read-recently-played` permission when prompted.
 
 ## Getting Started
 
@@ -169,13 +174,14 @@ These are the project's internal endpoints on the Express API, not Spotify Web A
 | `POST`   | `/auth/logout`            | Optional          | Revoke the local session and clear its cookie.                                         |
 | `GET`    | `/api/me`                 | Session           | Read the Spotify profile.                                                              |
 | `GET`    | `/api/top-artists`        | Session           | List the user's top artists.                                                           |
+| `GET`    | `/api/recently-played`    | Session           | Read up to 50 recent track plays; no additional pagination.                            |
 | `GET`    | `/api/artists/:id`        | Session           | Read an artist's details.                                                              |
 | `GET`    | `/api/artists/:id/albums` | Session           | List an artist's albums and singles.                                                   |
 | `GET`    | `/api/playlists`          | Session           | List the user's playlists.                                                             |
 | `POST`   | `/api/playlists`          | Session           | Create a playlist; returns `201` with the Spotify response.                            |
 | `DELETE` | `/api/playlists/:id`      | Session           | Remove a playlist from the user's library; returns `204`.                              |
 
-List endpoints accept `limit` and `offset`, defaulting to `20` and `0`; the maximum limit is `50`. Playlist creation accepts `name`, optional `description`, and optional `isPublic` (default `false`). The frontend explicitly creates public playlists. Creation uses Spotify's `POST /v1/me/playlists` without a profile lookup; removal uses `DELETE /v1/me/library`.
+Artist, album, and playlist lists accept `limit` and `offset`, defaulting to `20` and `0`; the maximum limit is `50`. Playlist creation accepts `name`, optional `description`, and optional `isPublic` (default `false`). The frontend explicitly creates public playlists. Creation uses Spotify's `POST /v1/me/playlists` without a profile lookup; removal uses `DELETE /v1/me/library`.
 
 ## Testing
 

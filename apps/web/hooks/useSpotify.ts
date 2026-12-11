@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { SESSION_KEY } from './useAuth'
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AuthError, read } from '../utils/apiRequest'
+import { RESOURCE_CACHE } from '../utils/queryConfig'
 
 interface Image {
   url: string
@@ -40,8 +41,19 @@ interface Page<T> {
   limit: number
 }
 
+export interface RecentPlay {
+  played_at: string
+  track: {
+    id: string | null
+    type?: string
+    name: string
+    artists: { name: string }[]
+    album?: { images?: Image[] }
+    external_urls?: { spotify: string }
+  } | null
+}
+
 const PAGE_SIZE = 20
-const CACHE_FRESH_MS = 5 * 60 * 1000
 
 const mayRefetch = (query: { state: { error: Error | null } }) =>
   !(query.state.error instanceof AuthError && query.state.error.retryAt > Date.now())
@@ -54,6 +66,36 @@ function useSessionFailure(error: Error | null) {
       client.setQueryData(SESSION_KEY, { authenticated: false })
     }
   }, [client, error])
+}
+
+export function useRecentlyPlayed(identity: string | undefined, enabled: boolean) {
+  const client = useQueryClient()
+  const queryKey = ['recently-played', identity]
+  const query = useQuery({
+    queryKey,
+    queryFn: () => read<{ items: RecentPlay[] }>('/api/recently-played'),
+    enabled: enabled && Boolean(identity),
+    ...RESOURCE_CACHE,
+    refetchOnWindowFocus: false,
+    refetchOnMount: mayRefetch,
+    retryOnMount: false,
+    retry: false
+  })
+
+  useSessionFailure(query.error)
+
+  const retry = () => {
+    if (
+      (query.error instanceof AuthError && query.error.retryAt > Date.now()) ||
+      client.getQueryState(queryKey)?.fetchStatus === 'fetching'
+    ) {
+      return
+    }
+
+    void query.refetch({ cancelRefetch: false })
+  }
+
+  return { ...query, items: query.data?.items ?? [], retry }
 }
 
 function usePages<T extends { id: string }>(
@@ -91,8 +133,7 @@ function usePages<T extends { id: string }>(
       return offset + last.items.length
     },
     enabled: enabled && Boolean(identity),
-    staleTime: CACHE_FRESH_MS,
-    gcTime: 10 * 60 * 1000,
+    ...RESOURCE_CACHE,
     refetchOnWindowFocus: false,
     refetchOnMount: mayRefetch,
     retryOnMount: false,
@@ -168,8 +209,7 @@ export function useArtist(id: string, identity: string | undefined, enabled: boo
     queryKey: ['artist', identity, id],
     queryFn: () => read<Artist>(`/api/artists/${encodeURIComponent(id)}`),
     enabled: enabled && Boolean(identity),
-    staleTime: CACHE_FRESH_MS,
-    gcTime: 10 * 60 * 1000,
+    ...RESOURCE_CACHE,
     refetchOnWindowFocus: false,
     refetchOnMount: mayRefetch,
     retryOnMount: false,

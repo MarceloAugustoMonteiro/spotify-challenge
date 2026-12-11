@@ -4,7 +4,8 @@ export class AuthError extends Error {
   constructor(
     public status: number,
     public retryAt: number,
-    message: string
+    message: string,
+    public code?: string
   ) {
     super(message)
   }
@@ -47,7 +48,9 @@ async function request<T>(
       response.status === 403
         ? body.error === 'spotify_owner_premium_required'
           ? 'O acesso ao Spotify está indisponível porque o responsável por este aplicativo não possui uma assinatura Spotify Premium ativa. A assinatura precisa estar ativa na conta do responsável; o Premium dos visitantes não libera o acesso. Se a assinatura foi ativada recentemente, a liberação pode levar algumas horas.'
-          : 'O Spotify não autorizou o acesso deste aplicativo à sua conta. Verifique as permissões e os usuários autorizados do aplicativo.'
+          : body.error === 'spotify_history_permission_required'
+            ? 'Para exibir seu diário musical, entre novamente com o Spotify e autorize o acesso às reproduções recentes.'
+            : 'O Spotify não autorizou o acesso deste aplicativo à sua conta. Verifique as permissões e os usuários autorizados do aplicativo.'
         : response.status === 429
           ? 'O limite de consultas ao Spotify foi atingido. Aguarde antes de tentar novamente.'
           : method === 'DELETE'
@@ -59,7 +62,8 @@ async function request<T>(
     throw new AuthError(
       response.status,
       response.status === 429 ? (Number.isFinite(until) ? until : Date.now() + 30_000) : 0,
-      message
+      message,
+      typeof body.error === 'string' ? body.error : undefined
     )
   } finally {
     clearTimeout(timer)

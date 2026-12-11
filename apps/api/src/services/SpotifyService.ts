@@ -1,15 +1,40 @@
 import { spotifyClient } from '../http/spotifyClient'
+import axios from 'axios'
+import { HttpError } from '../http/errors'
 import type {
   SpotifyProfile,
   SpotifyArtist,
   SpotifyAlbum,
   SpotifyPlaylist,
-  SpotifyPage
+  SpotifyPage,
+  SpotifyRecentHistory
 } from './types'
 
 const SPOTIFY_API_BASE_URL = 'https://api.spotify.com/v1'
 
 export class SpotifyService {
+  async getRecentlyPlayed(accessToken: string) {
+    try {
+      const { data } = await spotifyClient.get<SpotifyRecentHistory>(
+        `${SPOTIFY_API_BASE_URL}/me/player/recently-played?limit=50`,
+        { headers: { Authorization: `Bearer ${accessToken}` } }
+      )
+
+      return data
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === 403) {
+        const body = error.response.data
+        const message = typeof body === 'string' ? body : body?.error?.message
+
+        if (typeof message === 'string' && /insufficient client scope/i.test(message)) {
+          throw new HttpError(403, 'spotify_history_permission_required')
+        }
+      }
+
+      throw error
+    }
+  }
+
   async getUserProfile(accessToken: string) {
     const { data } = await spotifyClient.get<SpotifyProfile>(`${SPOTIFY_API_BASE_URL}/me`, {
       headers: { Authorization: `Bearer ${accessToken}` }

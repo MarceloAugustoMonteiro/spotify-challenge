@@ -40,3 +40,19 @@ export interface SpotifyPage<T> {
   limit: number
   offset: number
 }
+
+export interface SpotifyRecentPlay {
+  played_at: string
+  track: {
+    id: string | null
+    type: 'track'
+    name: string
+    artists: { name: string }[]
+    album: { images?: SpotifyImage[] }
+    external_urls?: { spotify: string }
+  } | null
+}
+
+export interface SpotifyRecentHistory {
+  items: SpotifyRecentPlay[]
+}

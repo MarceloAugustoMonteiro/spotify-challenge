@@ -55,6 +55,10 @@ spotifyRouter.get('/me', async (_req, res) => {
   res.json(await spotifyService.getUserProfile(res.locals.accessToken))
 })
 
+spotifyRouter.get('/recently-played', async (_req, res) => {
+  res.json(await spotifyService.getRecentlyPlayed(res.locals.accessToken))
+})
+
 spotifyRouter.get('/top-artists', async (req, res) => {
   const { limit, offset, time_range } = topQuery.parse(req.query)
 

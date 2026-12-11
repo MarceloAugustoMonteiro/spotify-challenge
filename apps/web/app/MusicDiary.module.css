@@ -1,0 +1,260 @@
+.container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 32px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 40px;
+}
+
+.eyebrow {
+  margin-bottom: 8px;
+  color: #57b660;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.title {
+  color: #ffffff;
+  font-size: 28px;
+  margin-bottom: 8px;
+}
+
+.subtitle {
+  color: #949ea2;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.action,
+.feedback button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 112px;
+  min-height: 44px;
+  line-height: 20px;
+  padding: 10px 24px;
+  border: none;
+  border-radius: 24px;
+  background-color: #57b660;
+  color: #181414;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.action:hover,
+.feedback button:hover {
+  background-color: #6bc975;
+}
+
+.action:disabled,
+.feedback button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.feedback {
+  margin-bottom: 24px;
+  padding: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  background-color: #181818;
+  color: #b3b3b3;
+  line-height: 1.6;
+}
+
+.feedback button,
+.feedback .action {
+  margin-top: 12px;
+}
+
+.day + .day {
+  margin-top: 32px;
+}
+
+.dayTitle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  font-size: 18px;
+  font-weight: 500;
+  color: #ffffff;
+}
+
+.dayTitle::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #57b660;
+}
+
+.entries {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  list-style: none;
+}
+
+.entry {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+
+.time {
+  color: #949ea2;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.trackLink {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  min-height: 80px;
+  padding: 12px;
+  border-radius: 8px;
+  background-color: rgba(255, 255, 255, 0.05);
+  transition: background-color 0.2s;
+}
+
+a.trackLink:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.cover,
+.placeholder {
+  display: block;
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.trackInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.trackName,
+.artists {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trackName {
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.artists {
+  margin-top: 4px;
+  color: #949ea2;
+  font-size: 14px;
+}
+
+.emptyState {
+  padding: 48px 16px;
+  border-radius: 8px;
+  background-color: rgba(255, 255, 255, 0.05);
+  text-align: center;
+  color: #949ea2;
+  line-height: 1.6;
+}
+
+.emptyState h2 {
+  margin: 16px 0 8px;
+  color: #ffffff;
+  font-size: 20px;
+}
+
+.skeletonDate {
+  width: 120px;
+  height: 24px;
+  margin-bottom: 16px;
+}
+
+.skeletonTime {
+  width: 40px;
+  height: 16px;
+}
+
+.skeletonTitle {
+  width: min(70%, 280px);
+  height: 20px;
+}
+
+.skeletonArtist {
+  width: min(50%, 200px);
+  height: 18px;
+  margin-top: 4px;
+}
+
+@media (max-width: 1024px) {
+  .container {
+    padding: 20px 16px;
+  }
+
+  .header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .title {
+    font-size: 24px;
+  }
+
+  .subtitle {
+    font-size: 14px;
+  }
+
+  .entry {
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .trackLink {
+    gap: 12px;
+    min-height: 72px;
+  }
+
+  .cover,
+  .placeholder {
+    width: 48px;
+    height: 48px;
+  }
+
+  .trackName {
+    font-size: 14px;
+  }
+
+  .artists {
+    font-size: 12px;
+  }
+}

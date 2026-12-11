@@ -81,12 +81,17 @@ it('can recover session verification without navigating to login', async () => {
     .mockResolvedValueOnce({
       ok: true,
       status: 200,
-      json: async () => ({ authenticated: true })
+      json: async () => ({ authenticated: true, identity: 'one' })
     } as Response)
     .mockResolvedValueOnce({
       ok: true,
       status: 200,
       json: async () => ({ id: 'user', display_name: 'User' })
+    } as Response)
+    .mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({ items: [] })
     } as Response)
   render(<Home />)
   await userEvent.click(await screen.findByRole('button', { name: 'Tentar novamente' }))
@@ -94,5 +99,6 @@ it('can recover session verification without navigating to login', async () => {
 
   await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
   expect(screen.queryByRole('button', { name: 'Entrar' })).not.toBeInTheDocument()
-  expect(fetch).toHaveBeenCalledTimes(3)
+  await screen.findByText('Seu diário ainda está em branco')
+  expect(fetch).toHaveBeenCalledTimes(4)
 })

@@ -3,6 +3,7 @@ import AuthFeedback from '../components/AuthFeedback'
 import React from 'react'
 import styles from './page.module.css'
 import { useAuth } from '../hooks/useAuth'
+import MusicDiary from './MusicDiary'
 
 const API = process.env.NEXT_PUBLIC_API_BASE_URL!
 
@@ -59,12 +60,8 @@ function LoginScreen() {
   )
 }
 
-function DashboardHome() {
-  return <div className={styles.emptyHome}></div>
-}
-
 export default function Home() {
-  const { isAuthenticated, loading, error, status, retry, retryAfter } = useAuth()
+  const { isAuthenticated, identity, loading, error, status, retry, retryAfter } = useAuth()
 
   if (error) {
     return (
@@ -78,8 +75,15 @@ export default function Home() {
   }
 
   if (loading) {
-    return <DashboardHome />
+    return null
   }
 
-  return isAuthenticated ? <DashboardHome /> : <LoginScreen />
+  return isAuthenticated ? (
+    <MusicDiary
+      identity={identity}
+      enabled
+    />
+  ) : (
+    <LoginScreen />
+  )
 }
