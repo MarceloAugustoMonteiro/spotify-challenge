@@ -2,7 +2,7 @@ import React, { StrictMode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useTopArtists, usePlaylists, useAlbums } from '../useSpotify'
+import { useTopArtists, usePlaylists, useAlbums, useRecentlyPlayed } from '../useSpotify'
 
 const page = (ids: string[], next: string | null = null) =>
   ({
@@ -188,6 +188,52 @@ it('waits for Retry-After and permits a later explicit retry without requiring a
   vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 61_000)
   act(() => result.result.current.retry())
   await waitFor(() => expect(result.result.current.items[0]?.id).toBe('recovered'))
+  expect(fetch).toHaveBeenCalledTimes(2)
+  cache.clear()
+})
+
+it('keeps listening history fresh for five minutes without refetching on return', () => {
+  const cache = client()
+  const now = Date.now()
+
+  cache.setQueryData(['recently-played', 'one'], { items: [] })
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(now + 120_000)
+  const first = renderHook(() => useRecentlyPlayed('one', true), { wrapper: wrapper(cache) })
+
+  expect(first.result.current.isPending).toBe(false)
+  expect(fetch).not.toHaveBeenCalled()
+  first.unmount()
+  clock.mockReturnValue(now + 299_000)
+  const second = renderHook(() => useRecentlyPlayed('one', true), { wrapper: wrapper(cache) })
+
+  expect(second.result.current.isPending).toBe(false)
+  expect(fetch).not.toHaveBeenCalled()
+  cache.clear()
+})
+
+it('refreshes listening history after five minutes without hiding cached events', async () => {
+  const cache = client()
+  const history = (name: string) =>
+    ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        items: [{ played_at: '2026-12-10T12:00:00Z', track: { id: 'track', name, artists: [] } }]
+      })
+    }) as Response
+
+  vi.mocked(fetch)
+    .mockResolvedValueOnce(history('Cached song'))
+    .mockResolvedValueOnce(history('New song'))
+  const first = renderHook(() => useRecentlyPlayed('one', true), { wrapper: wrapper(cache) })
+
+  await waitFor(() => expect(first.result.current.items[0]?.track?.name).toBe('Cached song'))
+  first.unmount()
+  vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 301_000)
+  const second = renderHook(() => useRecentlyPlayed('one', true), { wrapper: wrapper(cache) })
+
+  expect(second.result.current.items[0]?.track?.name).toBe('Cached song')
+  await waitFor(() => expect(second.result.current.items[0]?.track?.name).toBe('New song'))
   expect(fetch).toHaveBeenCalledTimes(2)
   cache.clear()
 })

@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AuthError, read } from '../utils/apiRequest'
+import { PROFILE_CACHE, SESSION_CACHE, SESSION_RECHECK_INTERVAL_MS } from '../utils/queryConfig'
 
 const API = process.env.NEXT_PUBLIC_API_BASE_URL!
 
@@ -36,11 +37,11 @@ export function useAuth() {
   const session = useQuery({
     queryKey: SESSION_KEY,
     queryFn: () => read<Session>('/auth/session'),
-    staleTime: 30_000,
+    ...SESSION_CACHE,
     refetchInterval: (query) =>
       query.state.error instanceof AuthError
-        ? Math.max(60_000, query.state.error.retryAt - Date.now())
-        : 60_000,
+        ? Math.max(SESSION_RECHECK_INTERVAL_MS, query.state.error.retryAt - Date.now())
+        : SESSION_RECHECK_INTERVAL_MS,
     refetchOnWindowFocus: canRefetch,
     refetchOnMount: canRefetch,
     retryOnMount: false,
@@ -53,8 +54,7 @@ export function useAuth() {
     // query cancellation on logout still discards its eventual result.
     queryFn: () => read<Profile>('/api/me'),
     enabled: session.data?.authenticated === true && !session.error,
-    staleTime: Infinity,
-    gcTime: Infinity,
+    ...PROFILE_CACHE,
     refetchOnWindowFocus: false,
     refetchOnMount: canRefetch,
     retryOnMount: false,
@@ -138,6 +138,7 @@ export function useAuth() {
   }, [client])
 
   return {
+    hasSession: session.data?.authenticated === true && !signedOut,
     isAuthenticated: status === 'authenticated',
     loading: status === 'checking',
     status,

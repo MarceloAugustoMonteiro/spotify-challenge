@@ -32,6 +32,7 @@ describe('useRequireAuth', () => {
       retry: vi.fn(),
       retryAfter: 0,
       error: null,
+      hasSession: false,
       isAuthenticated: false,
       loading: true
     })
@@ -52,6 +53,7 @@ describe('useRequireAuth', () => {
       retry: vi.fn(),
       retryAfter: 0,
       error: null,
+      hasSession: true,
       isAuthenticated: true,
       loading: false
     })
@@ -72,6 +74,7 @@ describe('useRequireAuth', () => {
       retry: vi.fn(),
       retryAfter: 0,
       error: null,
+      hasSession: false,
       isAuthenticated: false,
       loading: false
     })
@@ -92,6 +95,7 @@ describe('useRequireAuth', () => {
       retry: vi.fn(),
       retryAfter: 0,
       error: null,
+      hasSession: false,
       isAuthenticated: false,
       loading: true
     })
@@ -110,6 +114,7 @@ describe('useRequireAuth', () => {
       retry: vi.fn(),
       retryAfter: 0,
       error: null,
+      hasSession: false,
       isAuthenticated: false,
       loading: true
     })
@@ -126,6 +131,7 @@ describe('useRequireAuth', () => {
       retry: vi.fn(),
       retryAfter: 0,
       error: null,
+      hasSession: false,
       isAuthenticated: false,
       loading: false
     })
@@ -146,6 +152,7 @@ describe('useRequireAuth', () => {
       retry: vi.fn(),
       retryAfter: 0,
       error: null,
+      hasSession: false,
       isAuthenticated: false,
       loading: false
     })
@@ -171,6 +178,7 @@ describe('useRequireAuth', () => {
       retry: vi.fn(),
       retryAfter: 0,
       error: null,
+      hasSession: false,
       isAuthenticated: false,
       loading: true
     })
@@ -187,6 +195,7 @@ describe('useRequireAuth', () => {
       retry: vi.fn(),
       retryAfter: 0,
       error: null,
+      hasSession: true,
       isAuthenticated: true,
       loading: false
     })
@@ -207,6 +216,7 @@ describe('useRequireAuth', () => {
       retry: vi.fn(),
       retryAfter: 0,
       error: null,
+      hasSession: false,
       isAuthenticated: false,
       loading: false
     })
@@ -228,6 +238,7 @@ describe('useRequireAuth', () => {
       retry: vi.fn(),
       retryAfter: 0,
       error: null,
+      hasSession: false,
       isAuthenticated: false,
       loading: true
     })
@@ -242,6 +253,7 @@ describe('useRequireAuth', () => {
       retry: vi.fn(),
       retryAfter: 0,
       error: null,
+      hasSession: true,
       isAuthenticated: true,
       loading: false
     })
@@ -255,6 +267,7 @@ describe('useRequireAuth', () => {
       retry: vi.fn(),
       retryAfter: 0,
       error: null,
+      hasSession: false,
       isAuthenticated: false,
       loading: false
     })
@@ -274,6 +287,7 @@ it('does not redirect on temporary session verification failure', () => {
     identity: undefined,
     profile: undefined,
     logout: vi.fn(),
+    hasSession: false,
     isAuthenticated: false,
     loading: false,
     error: 'Temporarily unavailable',
