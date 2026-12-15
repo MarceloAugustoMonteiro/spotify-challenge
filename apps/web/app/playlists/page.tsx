@@ -165,7 +165,10 @@ export default function PlaylistsPage() {
             >
               <a
                 className={styles.playlistLink}
-                href={playlist.external_urls?.spotify}
+                href={
+                  playlist.external_urls?.spotify ||
+                  `https://open.spotify.com/playlist/${encodeURIComponent(playlist.id)}`
+                }
                 target="_blank"
                 rel="noopener noreferrer"
               >

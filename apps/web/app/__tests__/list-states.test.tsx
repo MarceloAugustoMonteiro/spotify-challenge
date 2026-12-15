@@ -47,6 +47,27 @@ async function renderList(resource: string) {
   )
 }
 
+it.each([
+  { resource: 'playlists', path: '/api/playlists', type: 'playlist' },
+  { resource: 'albums', path: '/api/artists/artist1/albums', type: 'album' }
+])('keeps $resource links usable without external_urls', async ({ resource, path, type }) => {
+  vi.mocked(fetch).mockImplementation(async (input) => {
+    if (new URL(String(input)).pathname !== path) {
+      return response({ id: 'artist1', name: 'Artist header' })
+    }
+
+    return response({
+      items: [{ id: 'resource1', name: 'Open in Spotify', release_date: '2024' }],
+      next: null
+    })
+  })
+
+  await renderList(resource)
+  const link = await screen.findByRole('link', { name: /Open in Spotify/ })
+
+  expect(link).toHaveAttribute('href', `https://open.spotify.com/${type}/resource1`)
+})
+
 it.each(resources)(
   'shows a successful empty $resource list without an error or next-page button',
   async ({ resource, path, empty }) => {

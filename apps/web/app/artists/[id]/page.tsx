@@ -106,7 +106,10 @@ export default function ArtistAlbumsPage({ params }: { params: Promise<{ id: str
         {albums.map((album) => (
           <a
             key={album.id}
-            href={album.external_urls?.spotify}
+            href={
+              album.external_urls?.spotify ||
+              `https://open.spotify.com/album/${encodeURIComponent(album.id)}`
+            }
             target="_blank"
             rel="noopener noreferrer"
             className={styles.albumCard}
