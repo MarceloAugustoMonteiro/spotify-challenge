@@ -1,6 +1,6 @@
 import axios, { type AxiosRequestConfig } from 'axios'
 
-export const SPOTIFY_TIMEOUT_MS = 10_000
+const SPOTIFY_TIMEOUT_MS = 10_000
 
 export const spotifyClient = {
   get<T>(url: string, config: AxiosRequestConfig) {

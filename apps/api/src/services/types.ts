@@ -1,4 +1,4 @@
-export interface SpotifyImage {
+interface SpotifyImage {
   url: string
   height: number | null
   width: number | null
@@ -41,7 +41,7 @@ export interface SpotifyPage<T> {
   offset: number
 }
 
-export interface SpotifyRecentPlay {
+interface SpotifyRecentPlay {
   played_at: string
   track: {
     id: string | null
