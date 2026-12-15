@@ -137,7 +137,7 @@ Open the application at [http://127.0.0.1:3000](http://127.0.0.1:3000). The API 
 | `NEXT_PUBLIC_API_BASE_URL` | Web                        | Browser-facing API URL: `http://127.0.0.1:3001`. Embedded in production frontend builds.                                    |
 | `NODE_ENV`                 | API and Web                | Runtime mode; `production` enables Secure API session cookies with `SameSite=None`.                                         |
 
-The API reads `PORT`; the `API_PORT` and `COOKIE_DOMAIN` entries currently present in [.env.example](.env.example) are not consumed by the application.
+The API reads `PORT`; [.env.example](.env.example) lists the variables consumed by the application.
 
 To generate a signing key locally:
 
