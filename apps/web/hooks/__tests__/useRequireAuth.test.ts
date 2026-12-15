@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { renderHook, waitFor } from '@testing-library/react'
+import { renderHook } from '@testing-library/react'
+import { useRouter } from 'next/navigation'
+import { useAuth, type AuthStatus } from '../useAuth'
 import { useRequireAuth } from '../useRequireAuth'
 
 vi.mock('../useAuth', () => ({
@@ -10,291 +12,121 @@ vi.mock('next/navigation', () => ({
   useRouter: vi.fn()
 }))
 
-import { useAuth } from '../useAuth'
-import { useRouter } from 'next/navigation'
+function authState(status: AuthStatus): ReturnType<typeof useAuth> {
+  const authenticated = status === 'authenticated'
+
+  return {
+    status,
+    loading: status === 'checking',
+    isAuthenticated: authenticated,
+    hasSession: authenticated,
+    identity: authenticated ? 'session1' : undefined,
+    profile: authenticated ? { id: 'user1', display_name: 'Test User' } : undefined,
+    error: status === 'blocked' || status === 'unavailable' ? 'Session verification failed' : null,
+    retry: vi.fn(),
+    retryAfter: 0,
+    logout: vi.fn(async () => {})
+  }
+}
 
 describe('useRequireAuth', () => {
-  const mockPush = vi.fn()
-  const mockUseAuth = vi.mocked(useAuth)
-  const mockUseRouter = vi.mocked(useRouter)
+  const router: ReturnType<typeof useRouter> = {
+    push: vi.fn(),
+    replace: vi.fn(),
+    back: vi.fn(),
+    forward: vi.fn(),
+    refresh: vi.fn(),
+    prefetch: vi.fn()
+  }
 
   beforeEach(() => {
     vi.clearAllMocks()
-    mockUseRouter.mockReturnValue({ push: mockPush } as any)
+    vi.mocked(useRouter).mockReturnValue(router)
   })
 
-  it('should return loading true while checking authentication', () => {
-    mockUseAuth.mockReturnValue({
-      identity: undefined,
-      profile: undefined,
-      logout: vi.fn(),
-      status: 'unauthenticated',
-      retry: vi.fn(),
-      retryAfter: 0,
-      error: null,
-      hasSession: false,
-      isAuthenticated: false,
-      loading: true
-    })
+  it.each(['checking', 'authenticated', 'unauthenticated'] as const)(
+    'passes through the complete %s state and redirects only a signed-out user',
+    (status) => {
+      const auth = authState(status)
 
-    const { result } = renderHook(() => useRequireAuth())
+      vi.mocked(useAuth).mockReturnValue(auth)
+      const { result } = renderHook(() => useRequireAuth())
 
-    expect(result.current.loading).toBe(true)
-    expect(result.current.isAuthenticated).toBe(false)
-    expect(mockPush).not.toHaveBeenCalled()
-  })
+      expect(result.current).toBe(auth)
+      expect(router.push).toHaveBeenCalledTimes(status === 'unauthenticated' ? 1 : 0)
+    }
+  )
 
-  it('should return isAuthenticated true when user is authenticated', () => {
-    mockUseAuth.mockReturnValue({
-      identity: undefined,
-      profile: undefined,
-      logout: vi.fn(),
-      status: 'unauthenticated',
-      retry: vi.fn(),
-      retryAfter: 0,
-      error: null,
-      hasSession: true,
-      isAuthenticated: true,
-      loading: false
-    })
-
-    const { result } = renderHook(() => useRequireAuth())
-
-    expect(result.current.isAuthenticated).toBe(true)
-    expect(result.current.loading).toBe(false)
-    expect(mockPush).not.toHaveBeenCalled()
-  })
-
-  it('should redirect to home when user is not authenticated', async () => {
-    mockUseAuth.mockReturnValue({
-      identity: undefined,
-      profile: undefined,
-      logout: vi.fn(),
-      status: 'unauthenticated',
-      retry: vi.fn(),
-      retryAfter: 0,
-      error: null,
-      hasSession: false,
-      isAuthenticated: false,
-      loading: false
-    })
-
-    renderHook(() => useRequireAuth())
-
-    await waitFor(() => {
-      expect(mockPush).toHaveBeenCalledWith('/')
-    })
-  })
-
-  it('should not redirect while loading', () => {
-    mockUseAuth.mockReturnValue({
-      identity: undefined,
-      profile: undefined,
-      logout: vi.fn(),
-      status: 'unauthenticated',
-      retry: vi.fn(),
-      retryAfter: 0,
-      error: null,
-      hasSession: false,
-      isAuthenticated: false,
-      loading: true
-    })
-
-    renderHook(() => useRequireAuth())
-
-    expect(mockPush).not.toHaveBeenCalled()
-  })
-
-  it('should handle authentication state changes', async () => {
-    mockUseAuth.mockReturnValue({
-      identity: undefined,
-      profile: undefined,
-      logout: vi.fn(),
-      status: 'unauthenticated',
-      retry: vi.fn(),
-      retryAfter: 0,
-      error: null,
-      hasSession: false,
-      isAuthenticated: false,
-      loading: true
-    })
-
+  it('redirects to home only once across rerenders with unchanged authentication', () => {
+    vi.mocked(useAuth).mockReturnValue(authState('unauthenticated'))
     const { rerender } = renderHook(() => useRequireAuth())
 
-    expect(mockPush).not.toHaveBeenCalled()
+    expect(router.push).toHaveBeenCalledExactlyOnceWith('/')
 
-    mockUseAuth.mockReturnValue({
-      identity: undefined,
-      profile: undefined,
-      logout: vi.fn(),
-      status: 'unauthenticated',
-      retry: vi.fn(),
-      retryAfter: 0,
-      error: null,
-      hasSession: false,
-      isAuthenticated: false,
-      loading: false
-    })
-
+    vi.mocked(useAuth).mockReturnValue(authState('unauthenticated'))
+    rerender()
     rerender()
 
-    await waitFor(() => {
-      expect(mockPush).toHaveBeenCalledWith('/')
-    })
+    expect(router.push).toHaveBeenCalledExactlyOnceWith('/')
   })
 
-  it('should only redirect once when not authenticated', async () => {
-    mockUseAuth.mockReturnValue({
-      identity: undefined,
-      profile: undefined,
-      logout: vi.fn(),
-      status: 'unauthenticated',
-      retry: vi.fn(),
-      retryAfter: 0,
-      error: null,
-      hasSession: false,
-      isAuthenticated: false,
-      loading: false
-    })
+  it.each([
+    { from: 'checking', to: 'unauthenticated', redirects: 1 },
+    { from: 'checking', to: 'authenticated', redirects: 0 },
+    { from: 'authenticated', to: 'unauthenticated', redirects: 1 }
+  ] as const)('handles $from → $to', ({ from, to, redirects }) => {
+    vi.mocked(useAuth).mockReturnValue(authState(from))
+    const { result, rerender } = renderHook(() => useRequireAuth())
 
+    expect(router.push).not.toHaveBeenCalled()
+
+    const nextState = authState(to)
+
+    vi.mocked(useAuth).mockReturnValue(nextState)
+    rerender()
+
+    expect(result.current).toBe(nextState)
+    expect(router.push).toHaveBeenCalledTimes(redirects)
+  })
+
+  it('redirects once after checking → authenticated → unauthenticated', () => {
+    vi.mocked(useAuth).mockReturnValue(authState('checking'))
     const { rerender } = renderHook(() => useRequireAuth())
 
-    await waitFor(() => {
-      expect(mockPush).toHaveBeenCalledTimes(1)
-    })
+    expect(router.push).not.toHaveBeenCalled()
 
-    rerender()
+    vi.mocked(useAuth).mockReturnValue(authState('authenticated'))
     rerender()
 
-    expect(mockPush).toHaveBeenCalledTimes(1)
-  })
+    expect(router.push).not.toHaveBeenCalled()
 
-  it('should not redirect when transitioning from loading to authenticated', async () => {
-    mockUseAuth.mockReturnValue({
-      identity: undefined,
-      profile: undefined,
-      logout: vi.fn(),
-      status: 'unauthenticated',
-      retry: vi.fn(),
-      retryAfter: 0,
-      error: null,
-      hasSession: false,
-      isAuthenticated: false,
-      loading: true
-    })
-
-    const { rerender } = renderHook(() => useRequireAuth())
-
-    expect(mockPush).not.toHaveBeenCalled()
-
-    mockUseAuth.mockReturnValue({
-      identity: undefined,
-      profile: undefined,
-      logout: vi.fn(),
-      status: 'unauthenticated',
-      retry: vi.fn(),
-      retryAfter: 0,
-      error: null,
-      hasSession: true,
-      isAuthenticated: true,
-      loading: false
-    })
-
+    vi.mocked(useAuth).mockReturnValue(authState('unauthenticated'))
     rerender()
 
-    await waitFor(() => {
-      expect(mockPush).not.toHaveBeenCalled()
-    })
+    expect(router.push).toHaveBeenCalledExactlyOnceWith('/')
   })
 
-  it('should redirect immediately if already not authenticated and not loading', async () => {
-    mockUseAuth.mockReturnValue({
-      identity: undefined,
-      profile: undefined,
-      logout: vi.fn(),
-      status: 'unauthenticated',
-      retry: vi.fn(),
-      retryAfter: 0,
-      error: null,
-      hasSession: false,
-      isAuthenticated: false,
-      loading: false
-    })
+  it.each(['unavailable', 'blocked'] as const)(
+    'preserves the %s error without redirecting, including after a session check',
+    (status) => {
+      const failure = authState(status)
 
-    renderHook(() => useRequireAuth())
+      vi.mocked(useAuth).mockReturnValue(failure)
+      const { result, rerender } = renderHook(() => useRequireAuth())
 
-    await waitFor(() => {
-      expect(mockPush).toHaveBeenCalledWith('/')
-      expect(mockPush).toHaveBeenCalledTimes(1)
-    })
-  })
+      expect(result.current).toBe(failure)
+      expect(router.push).not.toHaveBeenCalled()
 
-  it('should handle rapid state changes correctly', async () => {
-    mockUseAuth.mockReturnValue({
-      identity: undefined,
-      profile: undefined,
-      logout: vi.fn(),
-      status: 'unauthenticated',
-      retry: vi.fn(),
-      retryAfter: 0,
-      error: null,
-      hasSession: false,
-      isAuthenticated: false,
-      loading: true
-    })
+      vi.mocked(useAuth).mockReturnValue(authState('checking'))
+      rerender()
 
-    const { rerender } = renderHook(() => useRequireAuth())
+      expect(router.push).not.toHaveBeenCalled()
 
-    mockUseAuth.mockReturnValue({
-      identity: undefined,
-      profile: undefined,
-      logout: vi.fn(),
-      status: 'unauthenticated',
-      retry: vi.fn(),
-      retryAfter: 0,
-      error: null,
-      hasSession: true,
-      isAuthenticated: true,
-      loading: false
-    })
-    rerender()
+      vi.mocked(useAuth).mockReturnValue(failure)
+      rerender()
 
-    mockUseAuth.mockReturnValue({
-      identity: undefined,
-      profile: undefined,
-      logout: vi.fn(),
-      status: 'unauthenticated',
-      retry: vi.fn(),
-      retryAfter: 0,
-      error: null,
-      hasSession: false,
-      isAuthenticated: false,
-      loading: false
-    })
-    rerender()
-
-    await waitFor(() => {
-      expect(mockPush).toHaveBeenCalledWith('/')
-    })
-  })
-})
-
-it('does not redirect on temporary session verification failure', () => {
-  const push = vi.fn()
-
-  vi.mocked(useRouter).mockReturnValue({ push } as any)
-  vi.mocked(useAuth).mockReturnValue({
-    identity: undefined,
-    profile: undefined,
-    logout: vi.fn(),
-    hasSession: false,
-    isAuthenticated: false,
-    loading: false,
-    error: 'Temporarily unavailable',
-    status: 'unavailable',
-    retry: vi.fn(),
-    retryAfter: 0
-  })
-  renderHook(() => useRequireAuth())
-  expect(push).not.toHaveBeenCalled()
+      expect(result.current.error).toBe(failure.error)
+      expect(router.push).not.toHaveBeenCalled()
+    }
+  )
 })

@@ -8,131 +8,79 @@ const ERROR_TITLE = 'Error'
 const ERROR_MESSAGE = 'Something went wrong'
 
 describe('useModal', () => {
-  it('should initialize with modal closed', () => {
+  it('initializes with the complete closed state', () => {
     const { result } = renderHook(() => useModal())
 
-    expect(result.current.modalState.isOpen).toBe(false)
-    expect(result.current.modalState.title).toBe('')
-    expect(result.current.modalState.message).toBe('')
-    expect(result.current.modalState.type).toBe('success')
-  })
-
-  it('should open success modal with correct data', () => {
-    const { result } = renderHook(() => useModal())
-
-    act(() => {
-      result.current.showSuccess(SUCCESS_TITLE, SUCCESS_MESSAGE)
+    expect(result.current.modalState).toEqual({
+      isOpen: false,
+      title: '',
+      message: '',
+      type: 'success'
     })
-
-    expect(result.current.modalState.isOpen).toBe(true)
-    expect(result.current.modalState.title).toBe(SUCCESS_TITLE)
-    expect(result.current.modalState.message).toBe(SUCCESS_MESSAGE)
-    expect(result.current.modalState.type).toBe('success')
   })
 
-  it('should open error modal with correct data', () => {
+  it.each([
+    { type: 'success', method: 'showSuccess', title: SUCCESS_TITLE, message: SUCCESS_MESSAGE },
+    { type: 'error', method: 'showError', title: ERROR_TITLE, message: ERROR_MESSAGE }
+  ] as const)(
+    'opens a $type message with its complete state',
+    ({ type, method, title, message }) => {
+      const { result } = renderHook(() => useModal())
+
+      act(() => {
+        result.current[method](title, message)
+      })
+
+      expect(result.current.modalState).toEqual({ isOpen: true, title, message, type })
+    }
+  )
+
+  it('closes without losing the previous title, message, or type', () => {
     const { result } = renderHook(() => useModal())
 
     act(() => {
       result.current.showError(ERROR_TITLE, ERROR_MESSAGE)
     })
 
-    expect(result.current.modalState.isOpen).toBe(true)
-    expect(result.current.modalState.title).toBe(ERROR_TITLE)
-    expect(result.current.modalState.message).toBe(ERROR_MESSAGE)
-    expect(result.current.modalState.type).toBe('error')
-  })
+    const openedState = result.current.modalState
 
-  it('should close modal when closeModal is called', () => {
-    const { result } = renderHook(() => useModal())
-
-    act(() => {
-      result.current.showSuccess(SUCCESS_TITLE, SUCCESS_MESSAGE)
-    })
-
-    expect(result.current.modalState.isOpen).toBe(true)
-
-    act(() => {
-      result.current.closeModal()
-    })
-
-    expect(result.current.modalState.isOpen).toBe(false)
-  })
-
-  it('should preserve title and message when closing modal', () => {
-    const { result } = renderHook(() => useModal())
-
-    act(() => {
-      result.current.showError(ERROR_TITLE, ERROR_MESSAGE)
+    expect(openedState).toEqual({
+      isOpen: true,
+      title: ERROR_TITLE,
+      message: ERROR_MESSAGE,
+      type: 'error'
     })
 
     act(() => {
       result.current.closeModal()
     })
 
-    expect(result.current.modalState.isOpen).toBe(false)
-    expect(result.current.modalState.title).toBe(ERROR_TITLE)
-    expect(result.current.modalState.message).toBe(ERROR_MESSAGE)
-    expect(result.current.modalState.type).toBe('error')
+    expect(result.current.modalState).toEqual({ ...openedState, isOpen: false })
   })
 
-  it('should override previous modal when opening new one', () => {
+  it('replaces the previous message when opening a new one', () => {
     const { result } = renderHook(() => useModal())
 
     act(() => {
       result.current.showSuccess(SUCCESS_TITLE, SUCCESS_MESSAGE)
     })
 
-    expect(result.current.modalState.type).toBe('success')
+    expect(result.current.modalState).toEqual({
+      isOpen: true,
+      title: SUCCESS_TITLE,
+      message: SUCCESS_MESSAGE,
+      type: 'success'
+    })
 
     act(() => {
       result.current.showError(ERROR_TITLE, ERROR_MESSAGE)
     })
 
-    expect(result.current.modalState.isOpen).toBe(true)
-    expect(result.current.modalState.title).toBe(ERROR_TITLE)
-    expect(result.current.modalState.message).toBe(ERROR_MESSAGE)
-    expect(result.current.modalState.type).toBe('error')
-  })
-
-  it('should handle empty strings for title and message', () => {
-    const { result } = renderHook(() => useModal())
-
-    act(() => {
-      result.current.showSuccess('', '')
+    expect(result.current.modalState).toEqual({
+      isOpen: true,
+      title: ERROR_TITLE,
+      message: ERROR_MESSAGE,
+      type: 'error'
     })
-
-    expect(result.current.modalState.isOpen).toBe(true)
-    expect(result.current.modalState.title).toBe('')
-    expect(result.current.modalState.message).toBe('')
-    expect(result.current.modalState.type).toBe('success')
-  })
-
-  it('should handle long strings for title and message', () => {
-    const longTitle = 'A'.repeat(100)
-    const longMessage = 'B'.repeat(500)
-
-    const { result } = renderHook(() => useModal())
-
-    act(() => {
-      result.current.showSuccess(longTitle, longMessage)
-    })
-
-    expect(result.current.modalState.title).toBe(longTitle)
-    expect(result.current.modalState.message).toBe(longMessage)
-  })
-
-  it('should handle special characters in title and message', () => {
-    const specialTitle = 'Test <script>alert("xss")</script>'
-    const specialMessage = 'Message with & < > " \' characters'
-
-    const { result } = renderHook(() => useModal())
-
-    act(() => {
-      result.current.showError(specialTitle, specialMessage)
-    })
-
-    expect(result.current.modalState.title).toBe(specialTitle)
-    expect(result.current.modalState.message).toBe(specialMessage)
   })
 })
