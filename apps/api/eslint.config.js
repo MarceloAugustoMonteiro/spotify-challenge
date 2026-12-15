@@ -19,7 +19,7 @@ export default [
         { blankLine: 'always', prev: ['const', 'let'], next: '*' },
         { blankLine: 'any', prev: ['const', 'let'], next: ['const', 'let'] }
       ],
-      '@typescript-eslint/no-explicit-any': 'warn',
+      '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_' }]
     }
   },
