@@ -5,6 +5,7 @@ import request from 'supertest'
 import cookieParser from 'cookie-parser'
 import jwt from 'jsonwebtoken'
 import axios from 'axios'
+import { axiosResponse } from '../../../test-utils'
 
 vi.mock('axios')
 
@@ -127,9 +128,7 @@ describe('Spotify API Routes', () => {
     })
 
     it('should return user data when authenticated', async () => {
-      vi.mocked(axios.get).mockResolvedValueOnce({
-        data: createMockUser()
-      } as any)
+      vi.mocked(axios.get).mockResolvedValueOnce(axiosResponse(createMockUser()))
 
       const token = createValidToken()
       const response = await request(app)
@@ -177,9 +176,7 @@ describe('Spotify API Routes', () => {
 
   describe('GET /api/top-artists', () => {
     it('should return top artists with default parameters', async () => {
-      vi.mocked(axios.get).mockResolvedValueOnce({
-        data: createMockArtistsList()
-      } as any)
+      vi.mocked(axios.get).mockResolvedValueOnce(axiosResponse(createMockArtistsList()))
 
       const token = createValidToken()
       const response = await request(app)
@@ -195,9 +192,9 @@ describe('Spotify API Routes', () => {
     })
 
     it('should accept custom query parameters', async () => {
-      vi.mocked(axios.get).mockResolvedValueOnce({
-        data: { items: [], total: 0, limit: 10, offset: 20 }
-      } as any)
+      vi.mocked(axios.get).mockResolvedValueOnce(
+        axiosResponse({ items: [], total: 0, limit: 10, offset: 20 })
+      )
 
       const token = createValidToken()
       const response = await request(app)
@@ -234,9 +231,7 @@ describe('Spotify API Routes', () => {
 
   describe('GET /api/artists/:id', () => {
     it('should return artist data', async () => {
-      vi.mocked(axios.get).mockResolvedValueOnce({
-        data: createMockArtist()
-      } as any)
+      vi.mocked(axios.get).mockResolvedValueOnce(axiosResponse(createMockArtist()))
 
       const token = createValidToken()
       const response = await request(app)
@@ -275,9 +270,7 @@ describe('Spotify API Routes', () => {
 
   describe('GET /api/artists/:id/albums', () => {
     it('should return artist albums', async () => {
-      vi.mocked(axios.get).mockResolvedValueOnce({
-        data: createMockAlbumsList()
-      } as any)
+      vi.mocked(axios.get).mockResolvedValueOnce(axiosResponse(createMockAlbumsList()))
 
       const token = createValidToken()
       const response = await request(app)
@@ -293,9 +286,7 @@ describe('Spotify API Routes', () => {
     })
 
     it('should accept pagination parameters', async () => {
-      vi.mocked(axios.get).mockResolvedValueOnce({
-        data: { items: [], total: 0 }
-      } as any)
+      vi.mocked(axios.get).mockResolvedValueOnce(axiosResponse({ items: [], total: 0 }))
 
       const token = createValidToken()
       const response = await request(app)
@@ -311,9 +302,7 @@ describe('Spotify API Routes', () => {
     })
 
     it('should return empty array when artist has no albums', async () => {
-      vi.mocked(axios.get).mockResolvedValueOnce({
-        data: { items: [], total: 0 }
-      } as any)
+      vi.mocked(axios.get).mockResolvedValueOnce(axiosResponse({ items: [], total: 0 }))
 
       const token = createValidToken()
       const response = await request(app)
@@ -327,9 +316,7 @@ describe('Spotify API Routes', () => {
 
   describe('GET /api/playlists', () => {
     it('should return user playlists', async () => {
-      vi.mocked(axios.get).mockResolvedValueOnce({
-        data: createMockPlaylistsList()
-      } as any)
+      vi.mocked(axios.get).mockResolvedValueOnce(axiosResponse(createMockPlaylistsList()))
 
       const token = createValidToken()
       const response = await request(app)
@@ -351,9 +338,7 @@ describe('Spotify API Routes', () => {
     })
 
     it('should handle pagination parameters', async () => {
-      vi.mocked(axios.get).mockResolvedValueOnce({
-        data: { items: [], total: 0 }
-      } as any)
+      vi.mocked(axios.get).mockResolvedValueOnce(axiosResponse({ items: [], total: 0 }))
 
       const token = createValidToken()
       const response = await request(app)
@@ -367,9 +352,7 @@ describe('Spotify API Routes', () => {
 
   describe('POST /api/playlists', () => {
     it('should create a new playlist', async () => {
-      vi.mocked(axios.post).mockResolvedValueOnce({
-        data: createMockPlaylist()
-      })
+      vi.mocked(axios.post).mockResolvedValueOnce(axiosResponse(createMockPlaylist()))
 
       const token = createValidToken()
       const response = await request(app)
@@ -423,9 +406,9 @@ describe('Spotify API Routes', () => {
     })
 
     it('should pass a valid name containing special characters as text', async () => {
-      vi.mocked(axios.post).mockResolvedValueOnce({
-        data: createMockPlaylist({ name: 'Test <script>alert("xss")</script>' })
-      })
+      vi.mocked(axios.post).mockResolvedValueOnce(
+        axiosResponse(createMockPlaylist({ name: 'Test <script>alert("xss")</script>' }))
+      )
 
       const token = createValidToken()
       const response = await request(app)
@@ -440,9 +423,9 @@ describe('Spotify API Routes', () => {
     })
 
     it('should create public playlist when isPublic is true', async () => {
-      vi.mocked(axios.post).mockResolvedValueOnce({
-        data: createMockPlaylist({ public: true })
-      })
+      vi.mocked(axios.post).mockResolvedValueOnce(
+        axiosResponse(createMockPlaylist({ public: true }))
+      )
 
       const token = createValidToken()
       const response = await request(app)

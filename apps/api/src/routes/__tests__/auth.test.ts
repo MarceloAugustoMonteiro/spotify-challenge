@@ -3,6 +3,7 @@ import express from 'express'
 import request from 'supertest'
 import cookieParser from 'cookie-parser'
 import axios from 'axios'
+import { axiosResponse } from '../../../test-utils'
 
 vi.mock('axios')
 
@@ -155,7 +156,7 @@ describe('Auth Routes', () => {
     it('rejects replay after a successful callback even if the old cookie is resent', async () => {
       const attempt = await beginLogin(app)
 
-      vi.mocked(axios.post).mockResolvedValueOnce({ data: createMockSpotifyTokenResponse() })
+      vi.mocked(axios.post).mockResolvedValueOnce(axiosResponse(createMockSpotifyTokenResponse()))
       const callback = () =>
         request(app)
           .get('/auth/callback')
@@ -170,7 +171,7 @@ describe('Auth Routes', () => {
     it('accepts only one of two concurrent callbacks for the same attempt', async () => {
       const attempt = await beginLogin(app)
 
-      vi.mocked(axios.post).mockResolvedValue({ data: createMockSpotifyTokenResponse() })
+      vi.mocked(axios.post).mockResolvedValue(axiosResponse(createMockSpotifyTokenResponse()))
       const callback = () =>
         request(app)
           .get('/auth/callback')
@@ -211,9 +212,7 @@ describe('Auth Routes', () => {
     })
 
     it('should process callback with valid code', async () => {
-      vi.mocked(axios.post).mockResolvedValueOnce({
-        data: createMockSpotifyTokenResponse()
-      } as any)
+      vi.mocked(axios.post).mockResolvedValueOnce(axiosResponse(createMockSpotifyTokenResponse()))
 
       const attempt = await beginLogin(app)
       const response = await request(app)
