@@ -6,8 +6,6 @@ const SUCCESS_TITLE = 'Success'
 const SUCCESS_MESSAGE = 'Operation completed successfully'
 const ERROR_TITLE = 'Error'
 const ERROR_MESSAGE = 'Something went wrong'
-const INFO_TITLE = 'Information'
-const INFO_MESSAGE = 'Please note'
 
 describe('useModal', () => {
   it('should initialize with modal closed', () => {
@@ -16,7 +14,7 @@ describe('useModal', () => {
     expect(result.current.modalState.isOpen).toBe(false)
     expect(result.current.modalState.title).toBe('')
     expect(result.current.modalState.message).toBe('')
-    expect(result.current.modalState.type).toBe('info')
+    expect(result.current.modalState.type).toBe('success')
   })
 
   it('should open success modal with correct data', () => {
@@ -43,19 +41,6 @@ describe('useModal', () => {
     expect(result.current.modalState.title).toBe(ERROR_TITLE)
     expect(result.current.modalState.message).toBe(ERROR_MESSAGE)
     expect(result.current.modalState.type).toBe('error')
-  })
-
-  it('should open info modal with correct data', () => {
-    const { result } = renderHook(() => useModal())
-
-    act(() => {
-      result.current.showInfo(INFO_TITLE, INFO_MESSAGE)
-    })
-
-    expect(result.current.modalState.isOpen).toBe(true)
-    expect(result.current.modalState.title).toBe(INFO_TITLE)
-    expect(result.current.modalState.message).toBe(INFO_MESSAGE)
-    expect(result.current.modalState.type).toBe('info')
   })
 
   it('should close modal when closeModal is called', () => {
@@ -114,13 +99,13 @@ describe('useModal', () => {
     const { result } = renderHook(() => useModal())
 
     act(() => {
-      result.current.showInfo('', '')
+      result.current.showSuccess('', '')
     })
 
     expect(result.current.modalState.isOpen).toBe(true)
     expect(result.current.modalState.title).toBe('')
     expect(result.current.modalState.message).toBe('')
-    expect(result.current.modalState.type).toBe('info')
+    expect(result.current.modalState.type).toBe('success')
   })
 
   it('should handle long strings for title and message', () => {

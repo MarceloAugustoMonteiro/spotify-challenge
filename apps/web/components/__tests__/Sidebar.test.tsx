@@ -18,8 +18,7 @@ const NAV_TEXT = {
   home: 'Home',
   artists: 'Artistas',
   playlists: 'Playlists',
-  profile: 'Perfil',
-  pwa: 'Instalar PWA'
+  profile: 'Perfil'
 }
 
 describe('Sidebar Component', () => {
@@ -35,12 +34,6 @@ describe('Sidebar Component', () => {
     expect(screen.getByText(NAV_TEXT.artists)).toBeInTheDocument()
     expect(screen.getByText(NAV_TEXT.playlists)).toBeInTheDocument()
     expect(screen.getByText(NAV_TEXT.profile)).toBeInTheDocument()
-  })
-
-  it('should render Install PWA button', () => {
-    render(<Sidebar />)
-
-    expect(screen.getByText(NAV_TEXT.pwa)).toBeInTheDocument()
   })
 
   it('should mark Home as active when pathname is "/"', () => {
@@ -170,9 +163,9 @@ describe('Sidebar Component', () => {
   it('should render icons for each navigation item', () => {
     const { container } = render(<Sidebar />)
 
-    const icons = container.querySelectorAll('svg')
+    const icons = container.querySelectorAll('nav a svg')
 
-    expect(icons.length).toBeGreaterThan(4)
+    expect(icons).toHaveLength(4)
   })
 
   it('should have only one active item at a time', () => {

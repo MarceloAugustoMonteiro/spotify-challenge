@@ -5,7 +5,7 @@ interface ModalState {
   isOpen: boolean
   title: string
   message: string
-  type: 'success' | 'error' | 'info'
+  type: 'success' | 'error'
 }
 
 export function useModal() {
@@ -13,7 +13,7 @@ export function useModal() {
     isOpen: false,
     title: '',
     message: '',
-    type: 'info'
+    type: 'success'
   })
 
   const showSuccess = (title: string, message: string) => {
@@ -34,15 +34,6 @@ export function useModal() {
     })
   }
 
-  const showInfo = (title: string, message: string) => {
-    setModalState({
-      isOpen: true,
-      title,
-      message,
-      type: 'info'
-    })
-  }
-
   const closeModal = () => {
     setModalState((prev) => ({
       ...prev,
@@ -54,7 +45,6 @@ export function useModal() {
     modalState,
     showSuccess,
     showError,
-    showInfo,
     closeModal
   }
 }
