@@ -1,15 +1,15 @@
+import { useState } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
-import Modal from '../Modal'
-import { useState } from 'react'
 import userEvent from '@testing-library/user-event'
+import Modal from '../Modal'
+import styles from '../Modal.module.css'
 
 const MOCK_TITLE = 'Test Title'
 const MOCK_MESSAGE = 'Test message content'
 
 describe('Modal Component', () => {
   const mockOnClose = vi.fn()
-
   const defaultProps = {
     isOpen: true,
     onClose: mockOnClose,
@@ -21,7 +21,7 @@ describe('Modal Component', () => {
     mockOnClose.mockClear()
   })
 
-  it('should not render when isOpen is false', () => {
+  it('does not render when closed', () => {
     const { container } = render(
       <Modal
         {...defaultProps}
@@ -29,260 +29,110 @@ describe('Modal Component', () => {
       />
     )
 
-    expect(container.firstChild).toBeNull()
+    expect(container).toBeEmptyDOMElement()
   })
 
-  it('should render when isOpen is true', () => {
-    render(<Modal {...defaultProps} />)
+  it('renders and updates its accessible title and message without interpreting text as HTML', () => {
+    const { rerender } = render(<Modal {...defaultProps} />)
 
-    expect(screen.getByText(MOCK_TITLE)).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: MOCK_TITLE })).toHaveAccessibleDescription(
+      MOCK_MESSAGE
+    )
+    expect(screen.getByRole('heading', { name: MOCK_TITLE })).toBeInTheDocument()
     expect(screen.getByText(MOCK_MESSAGE)).toBeInTheDocument()
-  })
 
-  it('should display success icon when type is success', () => {
-    render(
-      <Modal
-        {...defaultProps}
-        type="success"
-      />
-    )
-
-    const icon = screen.getByText('✓')
-
-    expect(icon).toBeInTheDocument()
-  })
-
-  it('should display error icon when type is error', () => {
-    render(
-      <Modal
-        {...defaultProps}
-        type="error"
-      />
-    )
-
-    const icon = screen.getByText('✕')
-
-    expect(icon).toBeInTheDocument()
-  })
-
-  it('should display success icon by default when type is not provided', () => {
-    render(
-      <Modal
-        {...defaultProps}
-        type={undefined}
-      />
-    )
-
-    const icon = screen.getByText('✓')
-
-    expect(icon).toBeInTheDocument()
-  })
-
-  it('should call onClose when X button is clicked', () => {
-    render(<Modal {...defaultProps} />)
-
-    const closeButton = screen.getByText('×')
-
-    fireEvent.click(closeButton)
-
-    expect(mockOnClose).toHaveBeenCalledTimes(1)
-  })
-
-  it('should call onClose when OK button is clicked', () => {
-    render(<Modal {...defaultProps} />)
-
-    const okButton = screen.getByText('OK')
-
-    fireEvent.click(okButton)
-
-    expect(mockOnClose).toHaveBeenCalledTimes(1)
-  })
-
-  it('should call onClose when overlay is clicked', () => {
-    render(<Modal {...defaultProps} />)
-
-    const overlay = screen.getByText(MOCK_TITLE).parentElement?.parentElement
-
-    if (overlay) {
-      fireEvent.click(overlay)
-      expect(mockOnClose).toHaveBeenCalledTimes(1)
-    }
-  })
-
-  it('should not call onClose when modal content is clicked', () => {
-    render(<Modal {...defaultProps} />)
-
-    const modalContent = screen.getByText(MOCK_TITLE).parentElement
-
-    if (modalContent) {
-      fireEvent.click(modalContent)
-      expect(mockOnClose).not.toHaveBeenCalled()
-    }
-  })
-
-  it('should render custom title correctly', () => {
-    render(
-      <Modal
-        {...defaultProps}
-        title="Custom Title"
-      />
-    )
-
-    expect(screen.getByText('Custom Title')).toBeInTheDocument()
-  })
-
-  it('should render custom message correctly', () => {
-    render(
-      <Modal
-        {...defaultProps}
-        message="Custom message"
-      />
-    )
-
-    expect(screen.getByText('Custom message')).toBeInTheDocument()
-  })
-
-  it('should apply correct CSS class for each type', () => {
-    const { rerender, container } = render(
-      <Modal
-        {...defaultProps}
-        type="success"
-      />
-    )
-
-    let iconElement = container.querySelector('[class*="success"]')
-
-    expect(iconElement).toBeInTheDocument()
+    const title = 'Updated <>&" title'
+    const message = 'Updated <strong>message</strong> & details'
 
     rerender(
       <Modal
         {...defaultProps}
-        type="error"
+        title={title}
+        message={message}
       />
     )
-    iconElement = container.querySelector('[class*="error"]')
-    expect(iconElement).toBeInTheDocument()
+
+    expect(screen.getByRole('dialog', { name: title })).toHaveAccessibleDescription(message)
+    expect(screen.getByRole('heading', { name: title })).toHaveTextContent(title)
+    expect(screen.getByText(message)).toBeInTheDocument()
+    expect(screen.queryByText(MOCK_MESSAGE)).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: MOCK_TITLE })).not.toBeInTheDocument()
   })
 
-  it('should display multiple different messages', () => {
-    const { rerender } = render(
-      <Modal
-        {...defaultProps}
-        title="First"
-        message="Message 1"
-      />
-    )
-
-    expect(screen.getByText('First')).toBeInTheDocument()
-    expect(screen.getByText('Message 1')).toBeInTheDocument()
-
-    rerender(
-      <Modal
-        {...defaultProps}
-        title="Second"
-        message="Message 2"
-      />
-    )
-
-    expect(screen.getByText('Second')).toBeInTheDocument()
-    expect(screen.getByText('Message 2')).toBeInTheDocument()
-  })
-
-  it('should handle empty title', () => {
+  it.each([
+    { label: 'success', type: 'success', icon: '✓', className: styles.success },
+    { label: 'error', type: 'error', icon: '✕', className: styles.error },
+    { label: 'default', type: undefined, icon: '✓', className: styles.success }
+  ] as const)('renders the $label icon and visual variant', ({ type, icon, className }) => {
     render(
       <Modal
         {...defaultProps}
-        title=""
+        type={type}
       />
     )
 
-    expect(screen.getByText(MOCK_MESSAGE)).toBeInTheDocument()
+    expect(screen.getByText(icon)).toHaveClass(styles.modalIcon, className)
   })
 
-  it('should handle empty message', () => {
-    render(
-      <Modal
-        {...defaultProps}
-        message=""
-      />
-    )
+  it.each(['Fechar mensagem', 'OK'])('closes once through the %s button', async (name) => {
+    const user = userEvent.setup()
 
-    expect(screen.getByText(MOCK_TITLE)).toBeInTheDocument()
+    render(<Modal {...defaultProps} />)
+    await user.click(screen.getByRole('button', { name }))
+
+    expect(mockOnClose).toHaveBeenCalledTimes(1)
   })
 
-  it('should handle long title text', () => {
-    const longTitle = 'A'.repeat(100)
+  it('closes once when clicking outside the content', async () => {
+    const user = userEvent.setup()
 
-    render(
-      <Modal
-        {...defaultProps}
-        title={longTitle}
-      />
-    )
+    render(<Modal {...defaultProps} />)
+    await user.click(screen.getByRole('dialog', { name: MOCK_TITLE }))
 
-    expect(screen.getByText(longTitle)).toBeInTheDocument()
+    expect(mockOnClose).toHaveBeenCalledTimes(1)
   })
 
-  it('should handle long message text', () => {
-    const longMessage = 'B'.repeat(500)
+  it('stays open when clicking its content', async () => {
+    const user = userEvent.setup()
 
-    render(
-      <Modal
-        {...defaultProps}
-        message={longMessage}
-      />
-    )
+    render(<Modal {...defaultProps} />)
+    await user.click(screen.getByRole('heading', { name: MOCK_TITLE }))
+    await user.click(screen.getByText(MOCK_MESSAGE))
 
-    expect(screen.getByText(longMessage)).toBeInTheDocument()
+    expect(mockOnClose).not.toHaveBeenCalled()
   })
 
-  it('should handle special characters in title and message', () => {
-    const specialTitle = 'Test <>&"'
-    const specialMessage = 'Message with special chars: <>&"\''
+  it('names the dialog and description, focuses confirmation, and restores the opener after cancel', async () => {
+    function Example() {
+      const [open, setOpen] = useState(false)
 
-    render(
-      <Modal
-        {...defaultProps}
-        title={specialTitle}
-        message={specialMessage}
-      />
-    )
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>Open message</button>
+          <Modal
+            isOpen={open}
+            onClose={() => setOpen(false)}
+            title="Saved"
+            message="Your changes were saved"
+          />
+        </>
+      )
+    }
 
-    expect(screen.getByText(specialTitle)).toBeInTheDocument()
-    expect(screen.getByText(specialMessage)).toBeInTheDocument()
+    render(<Example />)
+    const user = userEvent.setup()
+    const opener = screen.getByRole('button', { name: 'Open message' })
+
+    await user.tab()
+    expect(opener).toHaveFocus()
+    await user.keyboard('{Enter}')
+    const dialog = screen.getByRole('dialog', { name: 'Saved' })
+
+    expect(dialog).toHaveAccessibleDescription('Your changes were saved')
+    expect(dialog).toHaveAttribute('aria-modal', 'true')
+    expect(screen.getByRole('button', { name: 'OK' })).toHaveFocus()
+    fireEvent(dialog, new Event('cancel', { bubbles: false, cancelable: true }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(opener).toHaveFocus()
   })
-})
-
-it('names the dialog and description, focuses confirmation, and restores the opener after Escape', async () => {
-  function Example() {
-    const [open, setOpen] = useState(false)
-
-    return (
-      <>
-        <button onClick={() => setOpen(true)}>Open message</button>
-        <Modal
-          isOpen={open}
-          onClose={() => setOpen(false)}
-          title="Saved"
-          message="Your changes were saved"
-        />
-      </>
-    )
-  }
-
-  render(<Example />)
-  const user = userEvent.setup()
-  const opener = screen.getByRole('button', { name: 'Open message' })
-
-  await user.tab()
-  expect(opener).toHaveFocus()
-  await user.keyboard('{Enter}')
-  const dialog = screen.getByRole('dialog', { name: 'Saved' })
-
-  expect(dialog).toHaveAccessibleDescription('Your changes were saved')
-  expect(dialog).toHaveAttribute('aria-modal', 'true')
-  expect(screen.getByRole('button', { name: 'OK' })).toHaveFocus()
-  fireEvent(dialog, new Event('cancel', { bubbles: false, cancelable: true }))
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-  expect(opener).toHaveFocus()
 })

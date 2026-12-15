@@ -1,227 +1,112 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import Sidebar from '../Sidebar'
+import styles from '../Sidebar.module.css'
 
 const mockPathname = vi.fn()
 
 vi.mock('next/navigation', () => ({
-  usePathname: () => mockPathname(),
-  useRouter: vi.fn()
+  usePathname: () => mockPathname()
 }))
 
-const ROUTE_HOME = '/'
-const ROUTE_TOP_ARTISTS = '/top-artists'
-const ROUTE_PLAYLISTS = '/playlists'
-const ROUTE_PROFILE = '/profile'
-
-const NAV_TEXT = {
-  home: 'Home',
-  artists: 'Artistas',
-  playlists: 'Playlists',
-  profile: 'Perfil'
-}
+const routes = [
+  { name: 'Home', path: '/' },
+  { name: 'Artistas', path: '/top-artists' },
+  { name: 'Playlists', path: '/playlists' },
+  { name: 'Perfil', path: '/profile' }
+]
 
 describe('Sidebar Component', () => {
   beforeEach(() => {
-    mockPathname.mockReturnValue(ROUTE_HOME)
     vi.clearAllMocks()
+    mockPathname.mockReturnValue('/')
   })
 
-  it('should render all navigation items', () => {
+  it('renders the navigation links with their destinations', () => {
     render(<Sidebar />)
 
-    expect(screen.getByText(NAV_TEXT.home)).toBeInTheDocument()
-    expect(screen.getByText(NAV_TEXT.artists)).toBeInTheDocument()
-    expect(screen.getByText(NAV_TEXT.playlists)).toBeInTheDocument()
-    expect(screen.getByText(NAV_TEXT.profile)).toBeInTheDocument()
-  })
-
-  it('should mark Home as active when pathname is "/"', () => {
-    mockPathname.mockReturnValue(ROUTE_HOME)
-
-    render(<Sidebar />)
-
-    const homeLink = screen.getByText(NAV_TEXT.home).closest('a')
-
-    expect(homeLink?.className).toMatch(/active/)
-  })
-
-  it('should mark Artists as active when pathname is "/top-artists"', () => {
-    mockPathname.mockReturnValue(ROUTE_TOP_ARTISTS)
-
-    render(<Sidebar />)
-
-    const artistsLink = screen.getByText(NAV_TEXT.artists).closest('a')
-
-    expect(artistsLink?.className).toMatch(/active/)
-  })
-
-  it('should mark Playlists as active when pathname is "/playlists"', () => {
-    mockPathname.mockReturnValue(ROUTE_PLAYLISTS)
-
-    render(<Sidebar />)
-
-    const playlistsLink = screen.getByText(NAV_TEXT.playlists).closest('a')
-
-    expect(playlistsLink?.className).toMatch(/active/)
-  })
-
-  it('should mark Profile as active when pathname is "/profile"', () => {
-    mockPathname.mockReturnValue(ROUTE_PROFILE)
-
-    render(<Sidebar />)
-
-    const profileLink = screen.getByText(NAV_TEXT.profile).closest('a')
-
-    expect(profileLink?.className).toMatch(/active/)
-  })
-
-  it('should have correct links for each page', () => {
-    render(<Sidebar />)
-
-    const homeLink = screen.getByText(NAV_TEXT.home).closest('a')
-    const artistsLink = screen.getByText(NAV_TEXT.artists).closest('a')
-    const playlistsLink = screen.getByText(NAV_TEXT.playlists).closest('a')
-    const profileLink = screen.getByText(NAV_TEXT.profile).closest('a')
-
-    expect(homeLink).toHaveAttribute('href', ROUTE_HOME)
-    expect(artistsLink).toHaveAttribute('href', ROUTE_TOP_ARTISTS)
-    expect(playlistsLink).toHaveAttribute('href', ROUTE_PLAYLISTS)
-    expect(profileLink).toHaveAttribute('href', ROUTE_PROFILE)
-  })
-
-  it('should render hamburger menu button', () => {
-    render(<Sidebar />)
-
-    const hamburgerButton = screen.getByLabelText('Menu')
-
-    expect(hamburgerButton).toBeInTheDocument()
-  })
-
-  it('should open mobile menu when hamburger is clicked', () => {
-    const { container } = render(<Sidebar />)
-
-    const hamburgerButton = screen.getByLabelText('Menu')
-
-    const sidebar = container.querySelector('[class*="sidebar"]')
-
-    expect(sidebar).not.toHaveClass('sidebarOpen')
-
-    fireEvent.click(hamburgerButton)
-
-    const overlay = container.querySelector('[class*="overlay"]')
-
-    expect(overlay).toBeInTheDocument()
-  })
-
-  it('should close mobile menu when overlay is clicked', () => {
-    const { container } = render(<Sidebar />)
-
-    const hamburgerButton = screen.getByLabelText('Menu')
-
-    fireEvent.click(hamburgerButton)
-
-    let overlay = container.querySelector('[class*="overlay"]')
-
-    expect(overlay).toBeInTheDocument()
-
-    if (overlay) {
-      fireEvent.click(overlay)
+    for (const { name, path } of routes) {
+      expect(screen.getByRole('link', { name })).toHaveAttribute('href', path)
     }
-
-    overlay = container.querySelector('[class*="overlay"]')
-    expect(overlay).not.toBeInTheDocument()
   })
 
-  it('should close mobile menu when a link is clicked', () => {
-    const { container } = render(<Sidebar />)
+  it.each(routes)('marks only $name as active at $path', ({ name, path }) => {
+    mockPathname.mockReturnValue(path)
+    render(<Sidebar />)
+    const activeLink = screen.getByRole('link', { name })
+    const activeLinks = screen
+      .getAllByRole('link')
+      .filter((link) => link.classList.contains(styles.active))
 
-    const hamburgerButton = screen.getByLabelText('Menu')
-
-    fireEvent.click(hamburgerButton)
-
-    let overlay = container.querySelector('[class*="overlay"]')
-
-    expect(overlay).toBeInTheDocument()
-
-    const homeLink = screen.getByText(NAV_TEXT.home)
-
-    fireEvent.click(homeLink)
-
-    overlay = container.querySelector('[class*="overlay"]')
-    expect(overlay).not.toBeInTheDocument()
+    expect(activeLinks).toEqual([activeLink])
   })
 
-  it('should render Spotify logo', () => {
-    const { container } = render(<Sidebar />)
-
-    const logos = container.querySelectorAll('svg')
-
-    expect(logos.length).toBeGreaterThan(0)
-  })
-
-  it('should render icons for each navigation item', () => {
-    const { container } = render(<Sidebar />)
-
-    const icons = container.querySelectorAll('nav a svg')
-
-    expect(icons).toHaveLength(4)
-  })
-
-  it('should have only one active item at a time', () => {
-    mockPathname.mockReturnValue(ROUTE_TOP_ARTISTS)
-
-    const { container } = render(<Sidebar />)
-
-    const activeLinks = container.querySelectorAll('a[class*="active"]')
-
-    expect(activeLinks).toHaveLength(1)
-  })
-
-  it('should not mark any item as active for unknown route', () => {
+  it('does not mark a link as active for an unknown route', () => {
     mockPathname.mockReturnValue('/unknown-route')
-
-    const { container } = render(<Sidebar />)
-
-    const activeLinks = container.querySelectorAll('a[class*="active"]')
-
-    expect(activeLinks).toHaveLength(0)
-  })
-
-  it('should toggle menu state on multiple clicks', () => {
-    const { container } = render(<Sidebar />)
-
-    const hamburgerButton = screen.getByLabelText('Menu')
-
-    fireEvent.click(hamburgerButton)
-    let overlay = container.querySelector('[class*="overlay"]')
-
-    expect(overlay).toBeInTheDocument()
-
-    fireEvent.click(hamburgerButton)
-    overlay = container.querySelector('[class*="overlay"]')
-    expect(overlay).not.toBeInTheDocument()
-
-    fireEvent.click(hamburgerButton)
-    overlay = container.querySelector('[class*="overlay"]')
-    expect(overlay).toBeInTheDocument()
-  })
-
-  it('should maintain active state when menu is toggled', () => {
-    mockPathname.mockReturnValue(ROUTE_PLAYLISTS)
-
     render(<Sidebar />)
 
-    const hamburgerButton = screen.getByLabelText('Menu')
+    for (const link of screen.getAllByRole('link')) {
+      expect(link).not.toHaveClass(styles.active)
+    }
+  })
 
-    fireEvent.click(hamburgerButton)
+  it('renders the Spotify logo in the mobile header and sidebar', () => {
+    render(<Sidebar />)
 
-    const playlistsLink = screen.getByText(NAV_TEXT.playlists).closest('a')
+    expect(screen.getAllByRole('img', { name: 'Spotify Logo' })).toHaveLength(2)
+  })
 
-    expect(playlistsLink?.className).toMatch(/active/)
+  it('opens, closes, and reopens through the menu button while preserving the active link', async () => {
+    const user = userEvent.setup()
 
-    fireEvent.click(hamburgerButton)
+    mockPathname.mockReturnValue('/playlists')
+    const { container } = render(<Sidebar />)
+    const sidebar = screen.getByRole('complementary')
+    const menu = screen.getByRole('button', { name: 'Menu' })
+    const activeLink = screen.getByRole('link', { name: 'Playlists' })
 
-    expect(playlistsLink?.className).toMatch(/active/)
+    expect(sidebar).not.toHaveClass(styles.sidebarOpen)
+    expect(container.getElementsByClassName(styles.overlay)).toHaveLength(0)
+    expect(activeLink).toHaveClass(styles.active)
+
+    await user.click(menu)
+
+    expect(sidebar).toHaveClass(styles.sidebarOpen)
+    expect(container.getElementsByClassName(styles.overlay)).toHaveLength(1)
+    expect(activeLink).toHaveClass(styles.active)
+
+    await user.click(menu)
+
+    expect(sidebar).not.toHaveClass(styles.sidebarOpen)
+    expect(container.getElementsByClassName(styles.overlay)).toHaveLength(0)
+    expect(activeLink).toHaveClass(styles.active)
+
+    await user.click(menu)
+
+    expect(sidebar).toHaveClass(styles.sidebarOpen)
+    expect(container.getElementsByClassName(styles.overlay)).toHaveLength(1)
+    expect(activeLink).toHaveClass(styles.active)
+  })
+
+  it.each(['overlay', 'link'])('closes the mobile sidebar through the %s', async (target) => {
+    const user = userEvent.setup()
+    const { container } = render(<Sidebar />)
+    const sidebar = screen.getByRole('complementary')
+
+    await user.click(screen.getByRole('button', { name: 'Menu' }))
+
+    expect(sidebar).toHaveClass(styles.sidebarOpen)
+    expect(container.getElementsByClassName(styles.overlay)).toHaveLength(1)
+
+    const closeTarget =
+      target === 'overlay'
+        ? container.getElementsByClassName(styles.overlay)[0]
+        : screen.getByRole('link', { name: 'Home' })
+
+    await user.click(closeTarget)
+
+    expect(sidebar).not.toHaveClass(styles.sidebarOpen)
+    expect(container.getElementsByClassName(styles.overlay)).toHaveLength(0)
   })
 })
