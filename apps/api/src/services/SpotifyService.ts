@@ -12,7 +12,7 @@ import type {
 
 const SPOTIFY_API_BASE_URL = 'https://api.spotify.com/v1'
 
-export class SpotifyService {
+class SpotifyService {
   async getRecentlyPlayed(accessToken: string) {
     try {
       const { data } = await spotifyClient.get<SpotifyRecentHistory>(

@@ -11,14 +11,14 @@ interface Image {
   width?: number
 }
 
-export interface Artist {
+interface Artist {
   id: string
   name: string
   images?: Image[]
   followers?: { total: number }
 }
 
-export interface Album {
+interface Album {
   id: string
   name: string
   release_date: string
@@ -181,8 +181,7 @@ function usePages<T extends { id: string }>(
     ...query,
     items,
     loadMore,
-    retry,
-    retryAfter: query.error instanceof AuthError ? query.error.retryAt : 0
+    retry
   }
 }
 

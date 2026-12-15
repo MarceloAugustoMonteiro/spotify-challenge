@@ -65,20 +65,7 @@ describe('Modal Component', () => {
     expect(icon).toBeInTheDocument()
   })
 
-  it('should display info icon when type is info', () => {
-    render(
-      <Modal
-        {...defaultProps}
-        type="info"
-      />
-    )
-
-    const icon = screen.getByText('ℹ')
-
-    expect(icon).toBeInTheDocument()
-  })
-
-  it('should display info icon by default when type is not provided', () => {
+  it('should display success icon by default when type is not provided', () => {
     render(
       <Modal
         {...defaultProps}
@@ -86,7 +73,7 @@ describe('Modal Component', () => {
       />
     )
 
-    const icon = screen.getByText('ℹ')
+    const icon = screen.getByText('✓')
 
     expect(icon).toBeInTheDocument()
   })
@@ -174,15 +161,6 @@ describe('Modal Component', () => {
       />
     )
     iconElement = container.querySelector('[class*="error"]')
-    expect(iconElement).toBeInTheDocument()
-
-    rerender(
-      <Modal
-        {...defaultProps}
-        type="info"
-      />
-    )
-    iconElement = container.querySelector('[class*="info"]')
     expect(iconElement).toBeInTheDocument()
   })
 

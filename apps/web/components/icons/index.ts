@@ -6,8 +6,6 @@ export { PlaylistsIcon } from './PlaylistsIcon'
 
 export { ProfileIcon } from './ProfileIcon'
 
-export { PwaIcon } from './PwaIcon'
-
 export { MusicIcon } from './MusicIcon'
 
 export { ArrowLeftIcon } from './ArrowLeftIcon'

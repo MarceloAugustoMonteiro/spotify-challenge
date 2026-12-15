@@ -25,12 +25,6 @@ export default function SidebarSkeleton() {
             </div>
           ))}
         </div>
-        <div className={styles.footer}>
-          <div className={`${styles.installButton} ${styles.skeletonItem}`}>
-            <SkeletonBlock className={styles.skeletonIcon} />
-            <SkeletonBlock className={styles.skeletonLabel} />
-          </div>
-        </div>
       </aside>
     </SkeletonRegion>
   )

@@ -52,28 +52,6 @@
   display: flex;
 }
 
-.footer {
-  padding: 24px 30px 13px;
-}
-
-.installButton {
-  display: flex;
-  align-items: center;
-  gap: 26px;
-  background: transparent;
-  border: none;
-  color: #ffffff;
-  font-size: 19px;
-  font-weight: 700;
-  cursor: pointer;
-  font-family: 'DM Sans', sans-serif;
-  padding: 0;
-}
-
-.installIcon {
-  display: flex;
-}
-
 .mobileHeader {
   display: none;
 }

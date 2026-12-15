@@ -63,13 +63,20 @@ export default function TopArtists() {
             href={`/artists/${artist.id}`}
             className={styles.artistCard}
           >
-            <img
-              src={artist.images?.[0]?.url || 'https://via.placeholder.com/64'}
-              alt=""
-              width={64}
-              height={64}
-              className={styles.artistImage}
-            />
+            {artist.images?.[0] ? (
+              <img
+                src={artist.images[0].url}
+                alt=""
+                width={64}
+                height={64}
+                className={styles.artistImage}
+              />
+            ) : (
+              <div
+                className={styles.artistImage}
+                aria-hidden="true"
+              />
+            )}
             <h3 className={styles.artistName}>{artist.name}</h3>
           </Link>
         ))}

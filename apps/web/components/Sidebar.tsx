@@ -3,7 +3,7 @@ import React, { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import styles from './Sidebar.module.css'
-import { HomeIcon, ArtistsIcon, PlaylistsIcon, ProfileIcon, PwaIcon } from './icons'
+import { HomeIcon, ArtistsIcon, PlaylistsIcon, ProfileIcon } from './icons'
 import Logo from './Logo'
 
 export default function Sidebar() {
@@ -77,15 +77,6 @@ export default function Sidebar() {
             )
           })}
         </nav>
-
-        <div className={styles.footer}>
-          <button className={styles.installButton}>
-            <span className={styles.installIcon}>
-              <PwaIcon />
-            </span>
-            Instalar PWA
-          </button>
-        </div>
       </aside>
     </>
   )

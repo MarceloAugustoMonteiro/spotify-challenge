@@ -12,7 +12,7 @@ interface SpotifyTokenResponse {
   expires_in: number
 }
 
-export class AuthService {
+class AuthService {
   async exchangeCodeForToken(code: string): Promise<SpotifyTokenResponse> {
     const body = new URLSearchParams({
       grant_type: 'authorization_code',

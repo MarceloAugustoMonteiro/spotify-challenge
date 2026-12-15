@@ -8,7 +8,7 @@ interface ModalProps {
   onClose: () => void
   title: string
   message: string
-  type?: 'success' | 'error' | 'info'
+  type?: 'success' | 'error'
   returnFocusRef?: RefObject<HTMLElement | null>
 }
 
@@ -17,7 +17,7 @@ export default function Modal({
   onClose,
   title,
   message,
-  type = 'info',
+  type = 'success',
   returnFocusRef
 }: ModalProps) {
   const titleId = useId()
@@ -26,17 +26,6 @@ export default function Modal({
 
   if (!isOpen) {
     return null
-  }
-
-  const getIcon = () => {
-    switch (type) {
-      case 'success':
-        return '✓'
-      case 'error':
-        return '✕'
-      default:
-        return 'ℹ'
-    }
   }
 
   return (
@@ -60,7 +49,7 @@ export default function Modal({
         aria-hidden="true"
         className={`${styles.modalIcon} ${styles[type]}`}
       >
-        {getIcon()}
+        {type === 'success' ? '✓' : '✕'}
       </div>
 
       <h2
