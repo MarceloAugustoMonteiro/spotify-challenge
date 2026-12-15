@@ -39,6 +39,7 @@ coverage/
 .parcel-cache/
 .eslintcache
 .stylelintcache
+*.tsbuildinfo
 
 # IDEs e Editores
 .vscode/*
