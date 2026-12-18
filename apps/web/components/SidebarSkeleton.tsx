@@ -5,10 +5,10 @@ export default function SidebarSkeleton() {
   return (
     <SkeletonRegion label="Carregando menu...">
       <header className={styles.mobileHeader}>
-        <SkeletonBlock className={`${styles.hamburger} ${styles.skeletonMenu}`} />
         <div className={styles.mobileHeaderLogo}>
           <SkeletonBlock className={styles.skeletonLogo} />
         </div>
+        <SkeletonBlock className={`${styles.menuButton} ${styles.skeletonMenu}`} />
       </header>
       <aside className={styles.sidebar}>
         <div className={styles.logo}>

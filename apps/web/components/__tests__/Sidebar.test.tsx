@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import Sidebar from '../Sidebar'
 import styles from '../Sidebar.module.css'
@@ -23,6 +23,10 @@ describe('Sidebar Component', () => {
     mockPathname.mockReturnValue('/')
   })
 
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
   it('renders the navigation links with their destinations', () => {
     render(<Sidebar />)
 
@@ -40,6 +44,7 @@ describe('Sidebar Component', () => {
       .filter((link) => link.classList.contains(styles.active))
 
     expect(activeLinks).toEqual([activeLink])
+    expect(activeLink).toHaveAttribute('aria-current', 'page')
   })
 
   it('does not mark a link as active for an unknown route', () => {
@@ -48,6 +53,7 @@ describe('Sidebar Component', () => {
 
     for (const link of screen.getAllByRole('link')) {
       expect(link).not.toHaveClass(styles.active)
+      expect(link).not.toHaveAttribute('aria-current')
     }
   })
 
@@ -63,29 +69,47 @@ describe('Sidebar Component', () => {
     mockPathname.mockReturnValue('/playlists')
     const { container } = render(<Sidebar />)
     const sidebar = screen.getByRole('complementary')
-    const menu = screen.getByRole('button', { name: 'Menu' })
+    const menu = screen.getByRole('button', { name: 'Abrir menu' })
     const activeLink = screen.getByRole('link', { name: 'Playlists' })
 
+    expect(menu).toHaveAttribute('aria-controls', sidebar.id)
+
     expect(sidebar).not.toHaveClass(styles.sidebarOpen)
-    expect(container.getElementsByClassName(styles.overlay)).toHaveLength(0)
+    expect(screen.getByRole('button', { name: 'Abrir menu' })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    )
+    expect(container.getElementsByClassName(styles.overlay)[0]).not.toHaveClass(styles.overlayOpen)
     expect(activeLink).toHaveClass(styles.active)
 
     await user.click(menu)
 
     expect(sidebar).toHaveClass(styles.sidebarOpen)
-    expect(container.getElementsByClassName(styles.overlay)).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Fechar menu' })).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    )
+    expect(container.getElementsByClassName(styles.overlay)[0]).toHaveClass(styles.overlayOpen)
     expect(activeLink).toHaveClass(styles.active)
 
     await user.click(menu)
 
     expect(sidebar).not.toHaveClass(styles.sidebarOpen)
-    expect(container.getElementsByClassName(styles.overlay)).toHaveLength(0)
+    expect(screen.getByRole('button', { name: 'Abrir menu' })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    )
+    expect(container.getElementsByClassName(styles.overlay)[0]).not.toHaveClass(styles.overlayOpen)
     expect(activeLink).toHaveClass(styles.active)
 
     await user.click(menu)
 
     expect(sidebar).toHaveClass(styles.sidebarOpen)
-    expect(container.getElementsByClassName(styles.overlay)).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Fechar menu' })).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    )
+    expect(container.getElementsByClassName(styles.overlay)[0]).toHaveClass(styles.overlayOpen)
     expect(activeLink).toHaveClass(styles.active)
   })
 
@@ -94,10 +118,14 @@ describe('Sidebar Component', () => {
     const { container } = render(<Sidebar />)
     const sidebar = screen.getByRole('complementary')
 
-    await user.click(screen.getByRole('button', { name: 'Menu' }))
+    await user.click(screen.getByRole('button', { name: 'Abrir menu' }))
 
     expect(sidebar).toHaveClass(styles.sidebarOpen)
-    expect(container.getElementsByClassName(styles.overlay)).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Fechar menu' })).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    )
+    expect(container.getElementsByClassName(styles.overlay)[0]).toHaveClass(styles.overlayOpen)
 
     const closeTarget =
       target === 'overlay'
@@ -107,6 +135,48 @@ describe('Sidebar Component', () => {
     await user.click(closeTarget)
 
     expect(sidebar).not.toHaveClass(styles.sidebarOpen)
-    expect(container.getElementsByClassName(styles.overlay)).toHaveLength(0)
+    expect(screen.getByRole('button', { name: 'Abrir menu' })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    )
+    expect(container.getElementsByClassName(styles.overlay)[0]).not.toHaveClass(styles.overlayOpen)
+  })
+
+  it('closes with Escape from navigation and returns focus to the menu button', async () => {
+    const user = userEvent.setup()
+
+    render(<Sidebar />)
+    const menu = screen.getByRole('button', { name: 'Abrir menu' })
+
+    await user.click(menu)
+    await user.tab()
+
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveFocus()
+    await user.keyboard('{Escape}')
+
+    expect(menu).toHaveAccessibleName('Abrir menu')
+    expect(menu).toHaveAttribute('aria-expanded', 'false')
+    expect(menu).toHaveFocus()
+    expect(screen.getByRole('complementary')).not.toHaveClass(styles.sidebarOpen)
+  })
+
+  it('closes an open mobile menu when switching to the desktop viewport', async () => {
+    const user = userEvent.setup()
+
+    render(<Sidebar />)
+    await user.click(screen.getByRole('button', { name: 'Abrir menu' }))
+
+    expect(screen.getByRole('complementary')).toHaveClass(styles.sidebarOpen)
+
+    vi.stubGlobal('innerWidth', 1280)
+    act(() => {
+      window.dispatchEvent(new Event('resize'))
+    })
+
+    expect(screen.getByRole('complementary')).not.toHaveClass(styles.sidebarOpen)
+    expect(screen.getByRole('button', { name: 'Abrir menu' })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    )
   })
 })

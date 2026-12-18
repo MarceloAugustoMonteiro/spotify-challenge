@@ -1,5 +1,9 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Rubik:wght@400;500;700&display=swap');
 
+:root {
+  --mobile-header-height: 80px;
+}
+
 * {
   box-sizing: border-box;
   padding: 0;
