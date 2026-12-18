@@ -96,6 +96,7 @@
 @media (max-width: 1024px) {
   .container {
     padding: 16px;
+    min-height: 80vh;
   }
 
   .profileImage {
