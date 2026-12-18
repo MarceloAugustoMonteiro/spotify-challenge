@@ -42,20 +42,21 @@ it('waits for a confirmed session before displaying the menu and for authenticat
     </LayoutContent>,
     { wrapper: createWrapper(client) }
   )
-  expect(screen.queryByRole('main')).not.toBeInTheDocument()
+  const main = screen.getByRole('main')
+
   expect(screen.queryByRole('status')).not.toBeInTheDocument()
   expect(screen.queryByText('Seu diário musical')).not.toBeInTheDocument()
   expect(screen.queryByRole('link')).not.toBeInTheDocument()
   expect(screen.queryByRole('button')).not.toBeInTheDocument()
   await act(async () => finishSession(response({ authenticated: true, identity: 'one' })))
   await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
-  const main = screen.getByRole('main')
-
+  expect(screen.getByRole('main')).toBe(main)
   expect(within(main).queryByRole('status')).not.toBeInTheDocument()
   expect(screen.queryByText('Seu diário musical')).not.toBeInTheDocument()
   expect(screen.getByText('Carregando menu...')).toBeInTheDocument()
   await act(async () => finishProfile(response({ id: 'one', display_name: 'One' })))
   await screen.findByRole('link', { name: 'Home' })
+  expect(screen.getByRole('main')).toBe(main)
   await waitFor(() => expect(fetch).toHaveBeenCalledTimes(3))
   expect(within(main).getByRole('status')).toHaveTextContent('Carregando diário musical...')
   await act(async () => finishHistory(response({ items: [] })))
@@ -75,32 +76,38 @@ it('never flashes the diary or menu skeleton before showing login to an anonymou
   expect(screen.queryByText('Seu diário musical')).not.toBeInTheDocument()
   expect(screen.queryByText('Music Diary')).not.toBeInTheDocument()
   expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  expect(screen.queryByRole('banner')).not.toBeInTheDocument()
   await act(async () => finishSession(response({ authenticated: false })))
   await screen.findByRole('button', { name: 'Entrar' })
   expect(screen.queryByRole('status')).not.toBeInTheDocument()
   expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+  expect(screen.queryByRole('banner')).not.toBeInTheDocument()
+  expect(screen.queryByRole('main')).not.toBeInTheDocument()
   expect(fetch).toHaveBeenCalledTimes(1)
 })
 
-it('shows one profile loading region alongside the sidebar skeleton without an intermediate session placeholder', async () => {
+it('keeps the profile skeleton in the same layout while session verification and the header finish loading', async () => {
   render(
     <LayoutContent>
       <Profile />
     </LayoutContent>,
     { wrapper: createWrapper(client) }
   )
-  expect(screen.getAllByRole('status')).toHaveLength(1)
-  expect(screen.getByRole('status')).toHaveTextContent('Carregando perfil...')
+  const main = screen.getByRole('main')
+  const profileSkeleton = within(main).getByRole('status')
+
+  expect(screen.getAllByRole('status')).toEqual([profileSkeleton])
+  expect(profileSkeleton).toHaveTextContent('Carregando perfil...')
   expect(screen.queryByText('Carregando menu...')).not.toBeInTheDocument()
   expect(screen.queryByText('Verificando sua sessão...')).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Sair' })).not.toBeInTheDocument()
   await act(async () => finishSession(response({ authenticated: true, identity: 'one' })))
   await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
-  const main = screen.getByRole('main')
-
-  expect(within(main).getAllByRole('status')).toHaveLength(1)
+  expect(screen.getByRole('main')).toBe(main)
+  expect(within(main).getAllByRole('status')).toEqual([profileSkeleton])
   await act(async () => finishProfile(response({ id: 'one', display_name: 'One' })))
   await screen.findByRole('button', { name: 'Sair' })
+  expect(screen.getByRole('main')).toBe(main)
   expect(screen.getByRole('link', { name: 'Perfil' })).toBeInTheDocument()
   expect(screen.queryByRole('status')).not.toBeInTheDocument()
 })
