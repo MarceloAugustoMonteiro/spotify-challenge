@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AuthError, read } from '../utils/apiRequest'
 import { PROFILE_CACHE, SESSION_CACHE, SESSION_RECHECK_INTERVAL_MS } from '../utils/queryConfig'
+import type { SpotifyImageSource } from '../utils/spotifyImages'
 
 const API = process.env.NEXT_PUBLIC_API_BASE_URL!
 
@@ -19,7 +20,7 @@ const PROFILE_KEY = ['profile'] as const
 interface Profile {
   id: string
   display_name: string | null
-  images?: { url: string }[]
+  images?: SpotifyImageSource[]
 }
 
 interface Session {

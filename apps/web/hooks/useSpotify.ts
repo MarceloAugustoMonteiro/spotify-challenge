@@ -4,17 +4,12 @@ import { SESSION_KEY } from './useAuth'
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AuthError, read } from '../utils/apiRequest'
 import { RESOURCE_CACHE } from '../utils/queryConfig'
-
-interface Image {
-  url: string
-  height?: number
-  width?: number
-}
+import type { SpotifyImageSource } from '../utils/spotifyImages'
 
 interface Artist {
   id: string
   name: string
-  images?: Image[]
+  images?: SpotifyImageSource[]
   followers?: { total: number }
 }
 
@@ -22,14 +17,14 @@ interface Album {
   id: string
   name: string
   release_date: string
-  images?: Image[]
+  images?: SpotifyImageSource[]
   external_urls?: { spotify: string }
 }
 
 export interface Playlist {
   id: string
   name: string
-  images?: Image[]
+  images?: SpotifyImageSource[] | null
   owner?: { display_name: string }
   external_urls?: { spotify: string }
 }
@@ -48,7 +43,7 @@ export interface RecentPlay {
     type?: string
     name: string
     artists: { name: string }[]
-    album?: { images?: Image[] }
+    album?: { images?: SpotifyImageSource[] }
     external_urls?: { spotify: string }
   } | null
 }
