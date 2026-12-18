@@ -28,7 +28,7 @@ export interface SpotifyAlbum {
 export interface SpotifyPlaylist {
   id: string
   name: string
-  images?: SpotifyImage[]
+  images?: SpotifyImage[] | null
   owner?: { display_name: string }
   external_urls?: { spotify: string }
 }
