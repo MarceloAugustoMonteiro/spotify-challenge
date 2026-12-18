@@ -55,7 +55,6 @@ function ListeningEntry({ entry }: { entry: DiaryEntry }) {
           href={track.external_urls.spotify}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={`Abrir ${track.name} no Spotify`}
         >
           {content}
         </a>
