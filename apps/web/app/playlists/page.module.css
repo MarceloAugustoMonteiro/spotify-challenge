@@ -18,7 +18,6 @@
 .title {
   font-size: 28px;
   margin-bottom: 8px;
-  font-family: 'Rubik', sans-serif;
   font-weight: 700;
   color: #ffffff;
 }
@@ -26,7 +25,6 @@
 .subtitle {
   font-size: 16px;
   color: #949ea2;
-  font-family: 'DM Sans', sans-serif;
 }
 
 .createButton {
@@ -43,7 +41,6 @@
   border-radius: 24px;
   cursor: pointer;
   transition: background-color 0.2s;
-  font-family: 'DM Sans', sans-serif;
 }
 
 .createButton:hover {
@@ -130,20 +127,18 @@
   font-weight: 500;
   color: #ffffff;
   margin-bottom: 4px;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-dm-sans), sans-serif;
 }
 
 .playlistOwner {
   font-size: 14px;
   color: rgba(255, 255, 255, 0.6);
-  font-family: 'DM Sans', sans-serif;
 }
 
 .emptyState {
   text-align: center;
   margin-top: 40px;
   color: rgba(255, 255, 255, 0.5);
-  font-family: 'DM Sans', sans-serif;
 }
 
 .loadMoreWrapper {
@@ -161,7 +156,6 @@
   border-radius: 32px;
   cursor: pointer;
   transition: background-color 0.2s;
-  font-family: 'DM Sans', sans-serif;
 }
 
 .loadMoreButton:hover {
@@ -198,7 +192,6 @@
   font-size: 24px;
   margin-bottom: 8px;
   text-align: center;
-  font-family: 'Rubik', sans-serif;
   color: #ffffff;
 }
 
@@ -220,7 +213,6 @@
   border-radius: 8px;
   color: #ffffff;
   margin-bottom: 24px;
-  font-family: 'DM Sans', sans-serif;
   text-align: center;
 }
 
@@ -254,7 +246,6 @@
   border-radius: 32px;
   cursor: pointer;
   transition: background-color 0.2s;
-  font-family: 'DM Sans', sans-serif;
 }
 
 .modalSubmitButton:hover {
