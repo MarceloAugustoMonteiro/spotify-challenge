@@ -74,7 +74,7 @@
 }
 
 .modalTitle {
-  font-family: 'Rubik', sans-serif;
+  font-family: var(--font-rubik), sans-serif;
   font-size: 24px;
   font-weight: 700;
   color: #fff;
@@ -82,7 +82,7 @@
 }
 
 .modalMessage {
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-dm-sans), sans-serif;
   font-size: 16px;
   color: #949ea2;
   line-height: 1.6;
@@ -96,7 +96,7 @@
   color: #fff;
   border: none;
   border-radius: 8px;
-  font-family: 'Rubik', sans-serif;
+  font-family: var(--font-rubik), sans-serif;
   font-size: 16px;
   font-weight: 600;
   cursor: pointer;

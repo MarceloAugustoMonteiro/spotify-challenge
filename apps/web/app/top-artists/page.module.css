@@ -11,7 +11,7 @@
 .title {
   font-size: 28px;
   margin-bottom: 8px;
-  font-family: 'Rubik', sans-serif;
+  font-family: var(--font-rubik), sans-serif;
   font-weight: 700;
   color: #ffffff;
 }
@@ -19,7 +19,7 @@
 .subtitle {
   font-size: 16px;
   color: #949ea2;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-dm-sans), sans-serif;
 }
 
 .artistsList {
@@ -56,14 +56,14 @@
   font-size: 18px;
   font-weight: 500;
   color: #ffffff;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-dm-sans), sans-serif;
 }
 
 .emptyState {
   text-align: center;
   margin-top: 40px;
   color: rgba(255, 255, 255, 0.5);
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-dm-sans), sans-serif;
 }
 
 .loadMoreWrapper {
@@ -81,7 +81,7 @@
   border-radius: 32px;
   cursor: pointer;
   transition: background-color 0.2s;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-dm-sans), sans-serif;
 }
 
 .loadMoreButton:hover {

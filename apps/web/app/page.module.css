@@ -14,7 +14,7 @@
   font-size: 14px;
   font-weight: 500;
   text-align: center;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-dm-sans), sans-serif;
 }
 
 .loginButton {
@@ -27,7 +27,7 @@
   border-radius: 24px;
   cursor: pointer;
   transition: all 0.2s;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-dm-sans), sans-serif;
 }
 
 .loginButton:hover {
