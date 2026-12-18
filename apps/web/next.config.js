@@ -1,5 +1,17 @@
+const spotifyImageHosts = require('./config/spotify-image-hosts.json')
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  images: {
+    remotePatterns: spotifyImageHosts.map((hostname) => ({
+      protocol: 'https',
+      hostname,
+      port: '',
+      pathname: '/**',
+      search: ''
+    })),
+    imageSizes: [32, 48, 56, 64, 80, 96, 112, 120, 128, 144, 160, 168, 192, 240, 256, 360, 384]
+  },
   async redirects() {
     const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL
 

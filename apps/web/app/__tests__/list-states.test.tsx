@@ -6,6 +6,7 @@ import TopArtists from '../top-artists/page'
 import Playlists from '../playlists/page'
 import ArtistAlbums from '../artists/[id]/page'
 import { createWrapper } from '../../test-utils'
+import type { Playlist } from '../../hooks/useSpotify'
 
 const response = (data: unknown, status = 200) =>
   ({ ok: status < 400, status, json: async () => data }) as Response
@@ -46,6 +47,20 @@ async function renderList(resource: string) {
     )
   )
 }
+
+it('renders a playlist with null images using its music fallback and preserves its actions', async () => {
+  const playlist: Playlist = { id: 'playlist1', name: 'No cover', images: null }
+
+  vi.mocked(fetch).mockResolvedValue(response({ items: [playlist], next: null }))
+  await renderList('playlists')
+  const link = await screen.findByRole('link', { name: 'No cover' })
+
+  expect(link).toHaveAttribute('href', 'https://open.spotify.com/playlist/playlist1')
+  expect(link.querySelector('svg')).toBeInTheDocument()
+  expect(link.querySelector('img')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Remover No cover da biblioteca' })).toBeEnabled()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})
 
 it.each([
   { resource: 'playlists', path: '/api/playlists', type: 'playlist' },

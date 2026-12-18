@@ -68,7 +68,7 @@ it('loads one history request in Strict Mode and replaces the skeleton with repe
   expect(screen.getAllByText('Artist one, Artist two')).toHaveLength(2)
   expect(screen.queryByText('Spotify', { exact: true })).not.toBeInTheDocument()
   expect(screen.queryByRole('status')).not.toBeInTheDocument()
-  const links = screen.getAllByRole('link', { name: 'Abrir Repeated song no Spotify' })
+  const links = screen.getAllByRole('link', { name: 'Repeated song Artist one, Artist two' })
 
   expect(links).toHaveLength(2)
   expect(links[0]).toHaveAttribute('href', 'https://open.spotify.com/track/same')

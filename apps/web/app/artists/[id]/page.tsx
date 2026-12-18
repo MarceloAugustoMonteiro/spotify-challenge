@@ -1,4 +1,5 @@
 'use client'
+import SpotifyImage from '../../../components/SpotifyImage'
 import { AlbumsSkeleton, ArtistHeaderSkeleton, ArtistPageSkeleton } from './ArtistSkeleton'
 import LoadingSpinner from '../../../components/LoadingSpinner'
 import AuthFeedback from '../../../components/AuthFeedback'
@@ -77,20 +78,20 @@ export default function ArtistAlbumsPage({ params }: { params: Promise<{ id: str
             <ArrowLeftIcon />
           </button>
 
-          {artist.images?.[0] ? (
-            <img
-              src={artist.images[0].url}
-              alt={artist.name}
-              width={120}
-              height={120}
-              className={styles.artistImage}
-            />
-          ) : (
-            <div
-              className={styles.artistImage}
-              aria-hidden="true"
-            />
-          )}
+          <SpotifyImage
+            images={artist.images}
+            alt={artist.name}
+            width={120}
+            height={120}
+            sizes="(max-width: 1024px) 80px, 120px"
+            className={styles.artistImage}
+            fallback={
+              <div
+                className={styles.artistImage}
+                aria-hidden="true"
+              />
+            }
+          />
 
           <div className={styles.artistInfo}>
             <h1 className={styles.artistName}>{artist.name}</h1>
@@ -114,19 +115,19 @@ export default function ArtistAlbumsPage({ params }: { params: Promise<{ id: str
             rel="noopener noreferrer"
             className={styles.albumCard}
           >
-            {album.images?.[0] ? (
-              <img
-                src={album.images[0].url}
-                alt=""
-                width={64}
-                height={64}
-                className={styles.albumImage}
-              />
-            ) : (
-              <div className={styles.albumPlaceholder}>
-                <MusicIcon />
-              </div>
-            )}
+            <SpotifyImage
+              images={album.images}
+              alt=""
+              width={64}
+              height={64}
+              sizes="(max-width: 1024px) 48px, 64px"
+              className={styles.albumImage}
+              fallback={
+                <div className={styles.albumPlaceholder}>
+                  <MusicIcon />
+                </div>
+              }
+            />
             <div className={styles.albumInfo}>
               <h3 className={styles.albumName}>{album.name}</h3>
               <p className={styles.albumYear}>{formatDate(album.release_date)}</p>
