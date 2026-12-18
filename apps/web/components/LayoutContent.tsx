@@ -20,13 +20,13 @@ export default function LayoutContent({ children }: { children: React.ReactNode 
     )
   }
 
-  if (!hasSession) {
+  if (!hasSession && !loading) {
     return <>{children}</>
   }
 
   return (
     <div className={styles.layoutWrapper}>
-      {loading ? <SidebarSkeleton /> : <Sidebar />}
+      {hasSession && (loading ? <SidebarSkeleton /> : <Sidebar />)}
       <main className={styles.mainContent}>{children}</main>
     </div>
   )

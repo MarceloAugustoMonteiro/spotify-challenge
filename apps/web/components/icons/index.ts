@@ -11,3 +11,7 @@ export { MusicIcon } from './MusicIcon'
 export { ArrowLeftIcon } from './ArrowLeftIcon'
 
 export { TrashIcon } from './TrashIcon'
+
+export { MenuIcon } from './MenuIcon'
+
+export { CloseIcon } from './CloseIcon'
