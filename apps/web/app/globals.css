@@ -40,7 +40,13 @@ h6 {
 
 button {
   cursor: pointer;
-  font-family: var(--font-dm-sans), sans-serif;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
 }
 
 ul {

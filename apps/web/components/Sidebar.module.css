@@ -35,7 +35,6 @@
   font-weight: 700;
   transition: color 0.2s;
   cursor: pointer;
-  font-family: var(--font-dm-sans), sans-serif;
 }
 
 .navLink:hover {
