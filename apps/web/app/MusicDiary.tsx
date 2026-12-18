@@ -6,6 +6,7 @@ import { groupRecentPlays, type DiaryEntry } from '../utils/musicDiary'
 import { MusicIcon } from '../components/icons'
 import QueryFeedback from '../components/QueryFeedback'
 import LoadingSpinner from '../components/LoadingSpinner'
+import SpotifyImage from '../components/SpotifyImage'
 import MusicDiarySkeleton from './MusicDiarySkeleton'
 import styles from './MusicDiary.module.css'
 
@@ -13,23 +14,21 @@ const API = process.env.NEXT_PUBLIC_API_BASE_URL!
 
 function ListeningEntry({ entry }: { entry: DiaryEntry }) {
   const track = entry.track
-  const image = track.album?.images?.[0]
   const content = (
     <>
-      {image ? (
-        <img
-          className={styles.cover}
-          src={image.url}
-          alt=""
-          width={56}
-          height={56}
-          loading="lazy"
-        />
-      ) : (
-        <span className={styles.placeholder}>
-          <MusicIcon />
-        </span>
-      )}
+      <SpotifyImage
+        images={track.album?.images}
+        className={styles.cover}
+        alt=""
+        width={56}
+        height={56}
+        sizes="(max-width: 1024px) 48px, 56px"
+        fallback={
+          <span className={styles.placeholder}>
+            <MusicIcon />
+          </span>
+        }
+      />
       <div className={styles.trackInfo}>
         <p
           className={styles.trackName}

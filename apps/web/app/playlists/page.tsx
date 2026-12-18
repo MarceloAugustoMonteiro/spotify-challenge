@@ -1,4 +1,5 @@
 'use client'
+import SpotifyImage from '../../components/SpotifyImage'
 import PlaylistsSkeleton from './PlaylistsSkeleton'
 import RemovePlaylistDialog from './RemovePlaylistDialog'
 import LoadingSpinner from '../../components/LoadingSpinner'
@@ -172,19 +173,19 @@ export default function PlaylistsPage() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                {playlist.images?.[0] ? (
-                  <img
-                    src={playlist.images[0].url}
-                    alt=""
-                    width={64}
-                    height={64}
-                    className={styles.playlistImage}
-                  />
-                ) : (
-                  <div className={styles.playlistPlaceholder}>
-                    <MusicIcon />
-                  </div>
-                )}
+                <SpotifyImage
+                  images={playlist.images}
+                  alt=""
+                  width={64}
+                  height={64}
+                  sizes="(max-width: 1024px) 48px, 64px"
+                  className={styles.playlistImage}
+                  fallback={
+                    <div className={styles.playlistPlaceholder}>
+                      <MusicIcon />
+                    </div>
+                  }
+                />
                 <div className={styles.playlistInfo}>
                   <h3 className={styles.playlistName}>{playlist.name}</h3>
                   <p className={styles.playlistOwner}>{playlist.owner?.display_name}</p>

@@ -1,4 +1,5 @@
 'use client'
+import SpotifyImage from '../../components/SpotifyImage'
 import ProfileSkeleton from './ProfileSkeleton'
 import LoadingSpinner from '../../components/LoadingSpinner'
 import AuthFeedback from '../../components/AuthFeedback'
@@ -76,20 +77,20 @@ export default function ProfilePage() {
 
   return (
     <div className={styles.container}>
-      {profile.images?.[0] ? (
-        <img
-          src={profile.images[0].url}
-          alt={profile.display_name ?? 'Perfil'}
-          width={128}
-          height={128}
-          className={styles.profileImage}
-        />
-      ) : (
-        <div
-          className={styles.profileImage}
-          aria-hidden="true"
-        />
-      )}
+      <SpotifyImage
+        images={profile.images}
+        alt={profile.display_name ?? 'Perfil'}
+        width={128}
+        height={128}
+        sizes="(max-width: 1024px) 120px, 128px"
+        className={styles.profileImage}
+        fallback={
+          <div
+            className={styles.profileImage}
+            aria-hidden="true"
+          />
+        }
+      />
 
       <h1 className={styles.profileName}>{profile.display_name}</h1>
 
